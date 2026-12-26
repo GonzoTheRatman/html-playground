@@ -1,0 +1,2432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#052c44">
+<title>Up the Chain</title>
+<style>
+:root{color-scheme:dark;--ink:#f1fffb;--mint:#a7ddd9;--sub:#a9c5cd;--line:#a9d8df31;--deep:#041824;--panel:#091e2bee}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#081f2f;color:var(--ink);font:500 14px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid #fff;outline-offset:4px}
+[hidden]{display:none!important}
+#sea,#shade,#hud{position:absolute;inset:0;width:100%;height:100%}
+#sea{display:block;touch-action:none}
+#shade,#hud{pointer-events:none}
+#shade{background:radial-gradient(ellipse at 60% 32%,transparent 34%,#02122135 74%,#02162380),linear-gradient(180deg,#03233469,transparent 23%,transparent 67%,#021825a0);transition:opacity .6s}
+body[data-mode="intro"] #shade{background:linear-gradient(90deg,#021727eb 0%,#032135ba 24%,#04293f32 53%,transparent 75%),linear-gradient(180deg,#021c31a0,transparent 26%,transparent 62%,#020f20a5)}
+.top{position:absolute;top:clamp(16px,3.8vw,34px);left:clamp(16px,3.8vw,55px);right:clamp(16px,3.8vw,55px);display:grid;grid-template-columns:1fr minmax(290px,460px) 1fr;align-items:start;gap:22px}
+.wordmark{display:flex;align-items:center;gap:12px;padding-top:10px;font-size:12px;font-weight:800;letter-spacing:.21em;white-space:nowrap}
+.mark{display:grid;place-items:center;width:34px;height:34px;border:1px solid #b1f8e382;border-radius:50%;color:var(--mint)}
+.mark i{width:7px;height:7px;border-top:1.6px solid;border-left:1.6px solid;transform:rotate(45deg);position:relative;margin-top:3px}
+.mark i::after{content:"";position:absolute;inset:3px -4px -4px 3px;border-top:1.6px solid;border-left:1.6px solid}
+.tracker{background:#06283cd9;border:1px solid var(--line);border-radius:16px;padding:13px 17px 14px;box-shadow:0 12px 30px #00172935;backdrop-filter:blur(13px)}
+.tracker-data{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px;margin-bottom:12px}
+.field:last-child{text-align:right}
+.eyebrow,.field-label,.status,.control-note{font-size:10px;font-weight:760;text-transform:uppercase;letter-spacing:.18em;color:var(--sub)}
+.field-value{display:block;margin-top:3px;font-size:clamp(13px,1.3vw,16px);font-weight:750;line-height:1.1;white-space:nowrap}
+#nextName{color:var(--mint)}
+.tier{align-self:center;color:#c5e0e5;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap;padding-top:3px}
+.track{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px}
+.track span{height:4px;border-radius:8px;background:#d1f5ff2c;transition:background .5s,box-shadow .5s}
+.track .complete{background:#81cfc2}
+.track .current{background:#c2ffe5;box-shadow:0 0 11px #8df9cfb0}
+.top-actions{justify-self:end;padding-top:4px}
+.icon-button{pointer-events:auto;background:#06283cd9;border:1px solid var(--line);border-radius:50%;height:42px;width:42px;display:grid;place-items:center;color:#dcfff5}
+.icon-button:hover,.secondary:hover{background:#12425a}
+.pause-icon{width:11px;height:13px;border-left:2px solid;border-right:2px solid}
+.bottom{position:absolute;left:clamp(16px,3.8vw,55px);right:clamp(16px,3.8vw,55px);bottom:clamp(15px,3.4vw,36px);display:flex;justify-content:space-between;align-items:end;gap:15px}
+.controls{display:flex;flex-wrap:wrap;gap:12px 19px;align-items:center;font-size:12px;color:#dcf4f4;text-shadow:0 1px 5px #001827}
+.controls span{white-space:nowrap}
+kbd{display:inline-block;min-width:21px;padding:2px 5px;margin-right:4px;border:1px solid #c9fcff57;border-bottom-width:2px;border-radius:5px;background:#073149b2;color:#f0fffc;font:650 10px/1.35 system-ui;text-align:center}
+.readouts{display:flex;align-items:center;gap:19px;background:#06283cce;border:1px solid var(--line);border-radius:12px;padding:9px 13px 10px;backdrop-filter:blur(12px);white-space:nowrap}
+.readouts strong{display:block;font-size:13px;font-variant-numeric:tabular-nums;margin-top:3px}
+.boostMeter{display:block;margin-top:7px;width:70px;height:4px;background:#cbfaff38;border-radius:5px;overflow:hidden}
+#boostFill{display:block;height:100%;width:100%;background:var(--mint);border-radius:5px}
+.hero{position:absolute;z-index:2;left:clamp(24px,8vw,130px);top:50%;width:min(475px,53vw);transform:translateY(-46%)}
+.hero .eyebrow{display:flex;align-items:center;gap:10px;color:var(--mint);font-size:11px}
+.hero .eyebrow::before{content:"";width:25px;height:1px;background:var(--mint)}
+h1,h2,p{margin:0}
+.hero h1{font-size:clamp(55px,8.5vw,132px);font-weight:700;letter-spacing:-.079em;line-height:.86;margin:22px 0 24px;text-wrap:balance}
+.hero h1 em{font-style:normal;color:var(--mint)}
+.hero p{font-size:clamp(14px,1.34vw,18px);line-height:1.55;max-width:350px;color:#d0eaed}
+.mode-picker{display:flex;gap:5px;width:max-content;max-width:100%;margin-bottom:20px;padding:4px;border:1px solid #baede657;border-radius:12px;background:#021827cb}
+.mode-picker button{min-height:44px;padding:7px 14px;border:1px solid transparent;border-radius:8px;background:transparent;color:#dae9e9;font-weight:720;white-space:nowrap}
+.mode-picker button:hover{background:#ffffff19}
+.mode-picker button[aria-pressed="true"]{background:#c2ebe5;color:#092933}
+body[data-game="chain"] .salmon-only,body[data-game="salmon"] .chain-only{display:none!important}
+body:not([data-game="monkey"]) .monkey-only,body[data-game="monkey"] :is(.water-only,.chain-only,.salmon-only){display:none!important}
+body[data-game="monkey"]{--mint:#ffe096;--sub:#e1d8b3;--line:#e4e6a544;--panel:#242d20f5}
+body[data-game="monkey"] :is(.mode-picker,.tracker,.readouts,.icon-button,.secondary,.touch button,.joystick){background:#243421df}
+body[data-game="monkey"] :is(.mode-picker button[aria-pressed="true"],.primary){background:#ffe096;color:#2d2615}
+body[data-game="monkey"] .primary:hover{background:#fff0c1}
+body[data-game="monkey"] #shade{background:radial-gradient(ellipse at 55% 40%,transparent 35%,#12281143 88%),linear-gradient(180deg,#1b2b1d70,transparent 25%,transparent 72%,#14251b9c)}
+body[data-game="monkey"][data-mode="intro"] #shade{background:linear-gradient(90deg,#182718ed,#21311a8c 34%,transparent 72%),linear-gradient(0deg,#17241585,transparent 38%)}
+body[data-game="monkey"] .hero h1{color:#ffe096}
+body[data-game="monkey"] .hero p{color:#f1eddb}
+body[data-game="monkey"] .indicator-inner{background:#283b24ee;border-color:#ffe09680}
+#monkeyStatus{text-align:center;color:#fff4d8;letter-spacing:.07em;padding:13px 15px}
+body[data-game="salmon"]{--mint:#ffe0a6;--sub:#bbd1bd;--line:#c9ebbc40;--panel:#172c27f5}
+body[data-game="salmon"] .mode-picker,body[data-game="salmon"] .tracker,body[data-game="salmon"] .readouts,body[data-game="salmon"] .icon-button,body[data-game="salmon"] .secondary{background:#132f28df}
+body[data-game="salmon"] .mode-picker button[aria-pressed="true"],body[data-game="salmon"] .primary{background:#ffe0a6;color:#302713}
+body[data-game="salmon"] .primary:hover{background:#fff1cd}
+body[data-game="salmon"] #shade{background:radial-gradient(ellipse at 58% 38%,transparent 35%,#0d251f50 85%),linear-gradient(180deg,#0b241e70,transparent 24%,transparent 68%,#07231d9c)}
+body[data-game="salmon"][data-mode="intro"] #shade{background:linear-gradient(90deg,#0a221de8,#0b261c9c 31%,transparent 72%),linear-gradient(0deg,#0a221e70,transparent 33%)}
+body[data-game="salmon"] .hero h1{color:#ffe0a6}
+body[data-game="salmon"] .hero p{color:#e2eee0}
+body[data-game="salmon"] .track .complete{background:#b4bd75}
+body[data-game="salmon"] .track .current{background:var(--mint);box-shadow:0 0 11px #ffe0a679}
+body[data-game="salmon"] .indicator-inner{background:#15382deb;border-color:#ffe0a689}
+body[data-game="salmon"] #riverStatus{background:#15382de8;color:#fff4d9}
+#riverStatus{position:absolute;top:123px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:5px 11px;border-radius:12px;text-align:center;letter-spacing:.065em}
+#staminaFill{display:block;width:100%;height:100%;border-radius:5px;background:var(--mint)}
+#staminaFill[data-low="true"]{background:#ff986d}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:27px}
+.primary,.secondary{padding:11px 18px;border-radius:9px;border:1px solid transparent;min-height:44px;font-weight:750;display:inline-flex;align-items:center;justify-content:center;gap:22px}
+.primary{background:#c2ebe5;color:#092933;box-shadow:0 7px 25px #03182680}
+.primary:hover{background:#e2fbf9}
+.secondary{background:#092c3f;border-color:var(--line)}
+#indicator{position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;will-change:translate;text-shadow:0 2px 5px #032535}
+.indicator-inner{display:flex;align-items:center;gap:8px;padding:6px 9px;border:1px solid #adf9de72;border-radius:5px;background:#062f44cf;box-shadow:0 3px 14px #03213462;font-size:11px;line-height:1}
+#pointer{display:grid;place-items:center;color:var(--mint);width:10px;height:10px}
+#pointer::after{content:"";height:6px;width:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg) translate(-1px,-1px)}
+#indicator[data-edge="true"] #pointer::after{transform:rotate(var(--arrow))}
+#targetDistance{color:var(--mint);font-variant-numeric:tabular-nums}
+#hunt{position:absolute;top:123px;left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:12px;background:#05334cc9;color:#b9ebee;white-space:nowrap}
+#hunt[data-state="inspect"]{color:#edd2ab;background:#3a312ad9}
+#hunt[data-state="pursuit"]{color:#ffbaa8;background:#41221ee6}
+#hunt[data-state="retreat"]{color:#b4d7d9}
+#preyMark{position:absolute;left:0;top:0;width:10px;height:10px;transform:translate(-50%,-50%) rotate(45deg);border:1px solid #c2ebe59c;border-radius:2px;box-shadow:0 0 7px #042029}
+#preyMark[data-reach="true"]{background:#f2d5a3;border-color:#ffe8b7;box-shadow:0 0 10px #eeb8799c}
+#fed{min-width:24px}
+#touchBite{font-size:11px;font-weight:750;letter-spacing:.1em}
+#touchBite:disabled{opacity:.42}
+#biteKey[data-locked="true"]{opacity:.57}
+body[data-mode="intro"] .wordmark{visibility:hidden}
+#announcement{position:absolute;top:65%;left:50%;width:90%;transform:translate(-50%,-50%);text-align:center;opacity:0;transition:opacity .23s;text-shadow:0 3px 18px #011525}
+#announcement.visible{opacity:1}
+#announcement strong{display:block;margin-top:2px;font-size:clamp(27px,4.2vw,58px);letter-spacing:-.055em;font-weight:820}
+#announcement .eyebrow{color:var(--mint)}
+.overlay{position:absolute;z-index:4;inset:0;display:grid;place-items:center;background:#0218279c;backdrop-filter:blur(6px);padding:20px}
+.dialog{width:min(430px,100%);background:var(--panel);border:1px solid var(--line);padding:32px;border-radius:19px;box-shadow:0 22px 70px #00121e91}
+.dialog h2{font-size:clamp(34px,6vw,50px);letter-spacing:-.06em;line-height:1;margin:7px 0 14px}
+.dialog p{color:#c3e3e7}
+.touch{display:none;pointer-events:none}
+.touch button,.joystick{pointer-events:auto;touch-action:none}
+body[data-mode="intro"] .only-play,body:not([data-mode="intro"]) .hero{display:none}
+@media(max-width:940px){.top{grid-template-columns:160px minmax(278px,1fr) 64px}}
+@media(max-width:650px){.top{grid-template-columns:minmax(0,1fr) 41px;gap:8px 10px;top:14px}.wordmark{grid-row:1;grid-column:1;padding:0;gap:8px;font-size:10px}.mark{width:29px;height:29px}.tracker{grid-row:2;grid-column:1/-1;padding:10px 12px 11px}.top-actions{grid-row:1;grid-column:2;padding:0}.icon-button{width:34px;height:34px}#hunt{top:116px}.hero{top:auto;bottom:15%;width:min(350px,86vw);transform:none}.hero h1{font-size:clamp(50px,14vw,80px);margin:13px 0 14px}.hero p{max-width:270px}.actions{margin-top:16px}.controls{gap:4px 8px;font-size:10px}.readouts{gap:10px;padding:7px 8px}.boostMeter{width:45px}body[data-mode="intro"] #shade{background:linear-gradient(0deg,#021727ec,#04293f30 64%,#031d3155)}}
+@media(pointer:coarse){.controls{display:none}.bottom{left:auto;right:14px;bottom:12px}.touch{display:flex;position:absolute;inset:auto 15px 70px;justify-content:space-between;align-items:end}.joystick{position:relative;width:106px;height:106px;border-radius:50%;background:#06304988;border:1px solid var(--line)}.joystick i{position:absolute;width:37px;height:37px;top:34px;left:34px;border:1px solid #cafdea8a;background:#b8fce64b;border-radius:50%;pointer-events:none}.touch-actions{display:grid;grid-template-columns:50px 50px;gap:6px}.touch button{width:50px;height:45px;background:#09374acc;border:1px solid var(--line);border-radius:9px;font-size:19px}.touch .touch-boost,.touch #touchBite{height:36px;font-size:11px;font-weight:750;letter-spacing:.07em}body:not([data-mode="playing"]) .touch{display:none}}
+@media(max-height:510px) and (orientation:landscape){.hero{top:53%;width:49vw}.hero h1{font-size:clamp(40px,7vw,72px);margin:10px 0}.hero .actions{margin-top:12px}.top{top:9px}.bottom{bottom:8px}#hunt{top:87px}}
+@media(max-width:650px){#riverStatus{top:132px}.hero{bottom:10%}.mode-picker{margin-bottom:14px}body[data-game="salmon"][data-mode="intro"] #shade{background:linear-gradient(0deg,#0a221deb,#0b261c86 48%,transparent 78%)}}
+@media(max-height:510px) and (orientation:landscape){.mode-picker{margin-bottom:9px}.hero{bottom:auto}.mode-picker button{min-height:37px}.hero .eyebrow{display:none}}
+@media(min-width:651px) and (max-height:510px){#riverStatus{top:99px}}
+@media(pointer:coarse){body[data-game="monkey"] .touch-actions{display:block}.touch #touchSwing{width:85px;height:53px;font-size:12px;font-weight:800;letter-spacing:.08em}}
+@media(max-width:650px){.mode-picker button{padding-inline:10px}body[data-game="monkey"][data-mode="intro"] #shade{background:linear-gradient(0deg,#182718f2,#21311a88 48%,transparent 80%)}}
+@media(max-width:650px) and (max-height:520px) and (orientation:portrait){body[data-mode="intro"] .tracker{visibility:hidden}.hero{bottom:12%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+</style>
+</head>
+<body data-mode="intro" data-game="chain">
+<canvas id="sea" aria-label="3D underwater game" aria-describedby="keyboard"></canvas>
+<div id="shade"></div>
+
+<div id="hud">
+  <header class="top">
+    <div class="wordmark"><span class="mark" aria-hidden="true"><i></i></span><span id="wordmark">UP THE CHAIN</span></div>
+    <div class="tracker water-only">
+      <div class="tracker-data">
+        <div class="field"><span class="field-label">You are</span><strong class="field-value" id="speciesName">Plankton</strong></div>
+        <div class="tier" id="tier">1 / 7</div>
+        <div class="field"><span class="field-label" id="nextLabel">Get eaten by</span><strong class="field-value" id="nextName">Clownfish</strong></div>
+      </div>
+      <div class="track" id="track" role="progressbar" aria-label="Food chain tier" aria-valuemin="1" aria-valuemax="7" aria-valuenow="1"></div>
+    </div>
+    <div class="tracker status only-play monkey-only" id="monkeyStatus" role="status"></div>
+    <div class="top-actions only-play"><button class="icon-button" id="pause" aria-label="Pause game" title="Pause (Esc)"><i class="pause-icon" aria-hidden="true"></i></button></div>
+  </header>
+  <div id="hunt" class="status only-play" role="status" hidden></div>
+  <div id="riverStatus" class="status only-play" role="status" hidden></div>
+  <div id="preyMark" aria-hidden="true" hidden></div>
+  <div id="indicator" hidden><div class="indicator-inner"><span id="pointer" aria-hidden="true"></span><strong id="targetSpecies"></strong><span id="targetDistance"></span></div></div>
+  <div id="announcement" role="status"><span class="eyebrow" id="announcementLabel"></span><strong id="announcementName"></strong></div>
+  <footer class="bottom">
+    <div class="controls" id="keyboard">
+      <span class="water-only"><kbd>WASD</kbd><kbd>↑↓←→</kbd> Swim</span>
+      <span class="water-only"><kbd>Space</kbd><kbd>Shift</kbd> Rise / dive</span>
+      <span class="water-only"><kbd>F</kbd> Boost</span>
+      <span id="biteKey" class="chain-only"><kbd>E</kbd> Bite</span>
+      <span class="monkey-only"><kbd>WASD</kbd><kbd>↑↓←→</kbd> Steer</span>
+      <span class="monkey-only">Hold <kbd>Space</kbd> to grab a vine · Release to let go</span>
+    </div>
+    <div class="readouts only-play">
+      <div class="chain-only"><span class="field-label">Depth</span><strong id="depth">—</strong></div>
+      <div id="fedReadout" class="chain-only" hidden><span class="field-label">Prey eaten</span><strong id="fed">0</strong></div>
+      <div class="chain-only"><span class="field-label" id="boostLabel">Boost</span><span class="boostMeter"><i id="boostFill"></i></span></div>
+      <div class="salmon-only"><span class="field-label">Upstream</span><strong id="riverDistance">0 m</strong></div>
+      <div class="salmon-only"><span class="field-label">Stamina</span><span class="boostMeter" id="staminaMeter" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="staminaFill"></i></span></div>
+      <div class="monkey-only"><span class="field-label">Bananas</span><strong id="bananaCount">0</strong></div>
+      <div class="monkey-only"><span class="field-label">Distance</span><strong id="forestDistance">0 m</strong></div>
+    </div>
+  </footer>
+  <div class="touch">
+    <div class="joystick" id="joystick" aria-label="Steer"><i></i></div>
+    <div class="touch-actions"><button class="water-only" data-key="Space" aria-label="Rise">↑</button><button class="water-only" data-key="ShiftLeft" aria-label="Dive">↓</button><button class="touch-boost water-only" data-key="KeyF">BOOST</button><button id="touchBite" class="chain-only" data-key="KeyE">BITE</button><button id="touchSwing" class="monkey-only" data-key="TouchSwing" aria-label="Hold to grab a vine">SWING</button></div>
+  </div>
+</div>
+
+<main class="hero" id="intro">
+  <div class="mode-picker" role="group" aria-label="Game mode">
+    <button type="button" id="selectChain" aria-pressed="true">Up the Chain</button>
+    <button type="button" id="selectSalmon" aria-pressed="false">Salmon</button>
+    <button type="button" id="selectMonkey" aria-pressed="false">Monkey</button>
+  </div>
+  <div class="eyebrow" id="introTag">A reverse food chain game</div>
+  <h1 id="introTitle">Up the<br><em>Chain</em></h1>
+  <p id="introText">Begin as a speck of plankton at the edge of the reef. Each predator you let catch you takes you farther into the deep.</p>
+  <div class="actions"><button class="primary" id="start"><span id="startLabel">Dive in</span><span aria-hidden="true">→</span></button></div>
+</main>
+
+<div class="overlay" id="overlay" hidden>
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+    <span class="eyebrow" id="dialogLabel"></span>
+    <h2 id="dialogTitle"></h2>
+    <p id="dialogText"></p>
+    <div class="actions"><button class="primary" id="continue"></button><button class="secondary" id="restart">Start over</button><button class="secondary" id="changeMode">Game modes</button></div>
+  </section>
+</div>
+
+<script>
+"use strict";
+
+// Coordinates use metres. The positive Y axis points toward the surface.
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const mix = (a, b, t) => a + (b - a) * t;
+const fade = (speed, dt) => 1 - Math.exp(-speed * dt);
+const smooth = t => t * t * (3 - 2 * t);
+const add = (a,b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+const sub = (a,b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+const mul = (a,s) => [a[0]*s, a[1]*s, a[2]*s];
+const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const length = a => Math.hypot(...a);
+const unit = a => mul(a, 1 / (length(a) || 1));
+const blend = (a,b,t) => a.map((v,i) => mix(v,b[i],t));
+const rgb = n => [((n>>16)&255)/255, ((n>>8)&255)/255, (n&255)/255];
+const turn = (a,b,t) => a + Math.atan2(Math.sin(b-a), Math.cos(b-a))*t;
+function seeded(seed) {
+  return () => {
+    seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
+const tiers = [
+  {name:"Plankton", size:.055, speed:1.6, camera:1.20, fov:44, fog:24, grace:7.5, alert:2.65},
+  {name:"Clownfish", size:.43, speed:3.1, camera:4.7, fov:47, fog:34, grace:7, alert:5.4},
+  {name:"Pufferfish", size:1.28, speed:5.4, camera:10, fov:50, fog:48, grace:6.5, alert:8.6},
+  {name:"Barracuda", size:3.8, speed:9.6, camera:20, fov:53, fog:66, grace:6, alert:13.6},
+  {name:"Great White Shark", size:8.5, speed:16, camera:37, fov:56, fog:91, grace:5.5, alert:22},
+  {name:"Orca", size:15, speed:25, camera:62, fov:59, fog:123, grace:5, alert:36},
+  {name:"Giant Megalodon", size:34, speed:44, camera:115, fov:63, fog:186}
+];
+const salmon = {name:"Salmon", size:.72, speed:6.4, camera:5.7, fov:53, fog:44};
+const riverLegs = [
+  {name:"Estuary", end:31},
+  {name:"Reed Bend", end:69},
+  {name:"Whitewater Rapids", end:115},
+  {name:"Falls", end:146},
+  {name:"Spawning Grounds", end:204}
+];
+let segments;
+
+const gameModes={
+  chain:{name:"Up the Chain",button:"selectChain",tag:"A reverse food chain game",heading:"Up the<br><em>Chain</em>",
+    intro:"Begin as a speck of plankton at the edge of the reef. Each predator you let catch you takes you farther into the deep.",start:"Dive in"},
+  salmon:{name:"Salmon",button:"selectSalmon",tag:"The spawning migration",heading:"Salmon",
+    intro:"Return to your home river to spawn. Swim against the current, rest in calm water, and leap the falls.",start:"Swim upstream"},
+  monkey:{name:"Monkey",button:"selectMonkey",tag:"",heading:"Monkey",
+    intro:"Swing through an endless forest maze. Grab vines, let go to carry your momentum, and collect bananas along the way.",start:"Start swinging"}
+};
+
+const canvas = $("sea");
+const gl = canvas.getContext("webgl", {alpha:false, antialias:true, powerPreference:"high-performance"});
+const motionReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function unavailable(message){
+  $("start").disabled = true;
+  $("start").style.opacity = ".55";
+  for(const {button} of Object.values(gameModes)) $(button).disabled=true;
+  $("introText").textContent = message;
+}
+if (!gl) unavailable("This game needs WebGL. Open it in a browser with hardware acceleration enabled.");
+else setup();
+
+function setup(){
+  const precision = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT)?.precision ? 'highp' : 'mediump';
+  const waterColor = `
+    uniform float uBiome;
+    vec3 underwaterColor(vec3 ray, vec2 uv, float aspect, float depth, float time){
+      if (uBiome > 1.5) {
+        float rise = smoothstep(-.37,.64,ray.y);
+        float sun = max(0.0,dot(ray,normalize(vec3(-.44,.67,-.55))));
+        vec3 canopy = mix(vec3(.21,.32,.20),vec3(.69,.78,.52),rise);
+        return canopy + vec3(.36,.25,.12)*pow(sun,9.0);
+      }
+      if (uBiome > .5) {
+        float rise = smoothstep(-.33,.65,ray.y);
+        float sun = pow(max(0.0,dot(ray,normalize(vec3(.39,.55,-.72)))),12.0);
+        vec3 valley = mix(vec3(.055,.185,.165),vec3(.18,.50,.48),rise);
+        return valley + vec3(.34,.32,.16)*sun;
+      }
+      float elevation = smoothstep(-.28,.48,ray.y);
+      vec3 bottom = mix(vec3(.026,.151,.219),vec3(.007,.025,.048),depth);
+      vec3 top = mix(vec3(.055,.432,.500),vec3(.018,.075,.126),depth);
+      vec2 beam = vec2((uv.x-.73)*aspect,1.16-uv.y);
+      float fan = atan(beam.x,beam.y);
+      float strips = pow(.5+.5*sin(fan*20.0+.38*sin(time*.45+fan*9.0)),7.0);
+      strips *= .32+.68*pow(.5+.5*cos(fan*36.6-.4),2.0);
+      float radial = exp(-dot(beam*vec2(1.05,1.1),beam*vec2(1.05,1.1)));
+      vec3 sun = vec3(.18,.37,.35)*radial*radial;
+      float rays = (.27+1.00*strips)*radial*exp(-beam.y*.98);
+      return mix(bottom,top,elevation) + sun*rays*pow(1.0-depth,2.4);
+    }
+  `;
+  const vertexSource = `
+    precision ${precision} float;
+    attribute vec3 aPosition, aNormal, aColor;
+    uniform mat4 uModel, uViewProjection;
+    uniform vec3 uEye;
+    uniform float uTime, uKind, uPixel, uParticleSize;
+    varying vec3 vWorld, vNormal, vColor;
+    varying float vDistance, vPointSize;
+    void main(){
+      vec4 world = uModel * vec4(aPosition,1.0);
+      if (uKind == 1.0) {
+        world.y += sin(world.x*.19+uTime*1.1)*.52 + cos(world.z*.21-uTime*.82)*.36;
+      }
+      if (uKind == 2.0) {
+        world.x += sin(uTime*.38+world.y*.9+world.z)*.18;
+        world.y += sin(uTime*.63+world.z)*.16;
+      }
+      if (uKind == 3.0) {
+        world.y += .065*sin(world.x*.95+world.z*.94-uTime*2.0)+.025*cos(world.z*2.8-uTime*3.0);
+      }
+      if (uKind == 4.0) {
+        float rise = fract(world.y*.61 + world.x*.49 + world.z*.28 + uTime*.76);
+        world.y += rise*1.04;
+        world.z += rise*1.34;
+        world.x += sin(rise*6.28 + world.z)*.15;
+      }
+      vWorld = world.xyz;
+      vNormal = normalize(mat3(uModel)*aNormal);
+      vColor = aColor;
+      vDistance = length((uEye-world.xyz)*.01)*100.0;
+      gl_Position = uViewProjection * world;
+      vPointSize = clamp(uPixel*(.8 + 22.0/max(2.0,vDistance))*uParticleSize,1.1,8.0);
+      gl_PointSize = vPointSize;
+    }`;
+  const fragmentSource = `
+    precision ${precision} float;
+    uniform vec3 uEye;
+    uniform float uTime, uKind, uFog, uGlow, uDepth;
+    uniform vec2 uResolution;
+    ${waterColor}
+    varying vec3 vWorld, vNormal, vColor;
+    varying float vDistance, vPointSize;
+    void main(){
+      vec3 direction = normalize((vWorld-uEye)*.01);
+      vec2 uv = gl_FragCoord.xy/uResolution;
+      float fog = max(1.0-exp(-pow(vDistance/uFog,1.54)),smoothstep(uFog*1.35,uFog*2.35,vDistance));
+      vec3 haze = underwaterColor(direction,uv,uResolution.x/uResolution.y,uDepth,uTime);
+      if (uKind == 2.0 || uKind == 4.0) {
+        float core = 1.0-smoothstep(.04,.51,length(gl_PointCoord-.5));
+        float twinkle = .70+.30*sin(uTime*1.25+vWorld.x*2.0+vWorld.z);
+        if (uKind == 4.0) {
+          core = max(core*.58,1.0-smoothstep(.035,.12,abs(length(gl_PointCoord-.5)-.28)));
+        }
+        gl_FragColor = vec4(mix(vColor,haze,fog),core*twinkle*(1.0-fog)*.65);
+        return;
+      }
+      vec3 normal = normalize(vNormal);
+      if (uBiome > 1.5) {
+        float sun = max(0.0,dot(normal,normalize(vec3(-.46,.79,-.29))));
+        float canopy = sin(vWorld.x*.47 + vWorld.z*.52)*sin(vWorld.z*.66-vWorld.x*.31);
+        float dapple = smoothstep(.16,.76,canopy);
+        float light = .61 + .55*sun + .19*dapple;
+        vec3 color = vColor*light + vec3(.068,.050,.020)*dapple*max(0.0,normal.y);
+        gl_FragColor = vec4(mix(color + vColor*uGlow,haze,clamp(fog*.88,0.0,1.0)),1.0);
+        return;
+      }
+      float light = mix(.45,.32,uDepth) + mix(.62,.50,uDepth)*max(0.0,dot(normal,normalize(vec3(.24,.88,.40))));
+      float bounce = mix(.14,.08,uDepth)*max(0.0,dot(normal,vec3(-.72,.1,.61)));
+      float bands = sin(vWorld.x*.82+vWorld.z*.67+uTime*1.17+
+                        sin(vWorld.z*.78-uTime*.7)*1.48);
+      float caustic = pow(max(0.0,bands),10.0) *
+                      (.3+.7*max(0.0,sin(vWorld.z*1.2-vWorld.x*.53-uTime*.92)));
+      vec3 color = vColor*(light+bounce+uGlow);
+      color *= mix(vec3(.79,1.04,1.08),vec3(.38,.81,1.18),uDepth);
+      color += vec3(.068,.14,.12)*caustic*exp(-max(0.0,92.0-vWorld.y)*.048)
+               *(.12+.88*max(0.0,normal.y));
+      if (uKind == 1.0) {
+        color = mix(vColor*.93,haze,.31) + vec3(.041,.125,.141)*(.5+.5*bands);
+      }
+      if (uBiome > .5) {
+        float stream = sin(vWorld.x*5.2 + sin(vWorld.z*.41-uTime*.91)*1.9);
+        float ripples = pow(.5+.5*sin(vWorld.z*3.2-uTime*4.8 + stream*1.3),7.0);
+        if (uKind == 3.0) {
+          float whitewater = smoothstep(.40,.81,vColor.r);
+          color = mix(vColor*.90,haze,.25) + vec3(.42,.54,.48)*ripples*(.15+.68*whitewater);
+          color += vec3(.25,.36,.25)*pow(.5+.5*stream,10.0)*whitewater;
+        } else {
+          color = vColor*(light+bounce+uGlow);
+          color += vec3(.082,.15,.097)*caustic*(.35+.65*max(0.0,normal.y));
+        }
+      }
+      color += vec3(.026,.049,.052)*smoothstep(.26,1.0,uv.y)*(1.0-uDepth*.72);
+      gl_FragColor = vec4(mix(color,haze,clamp(fog,0.0,1.0)),1.0);
+    }`;
+  const waterVertex = `
+    precision ${precision} float;
+    attribute vec2 aScreen;
+    varying vec2 vScreen;
+    void main(){vScreen=aScreen;gl_Position=vec4(aScreen,0,1);}
+  `;
+  const waterFragment = `
+    precision ${precision} float;
+    varying vec2 vScreen;
+    uniform float uTime, uAspect, uDepth, uTan;
+    uniform vec3 uRight, uUp, uForward;
+    ${waterColor}
+    void main(){
+      vec2 uv = vScreen*.5+.5;
+      vec3 ray = normalize(uForward + uRight*vScreen.x*uAspect*uTan + uUp*vScreen.y*uTan);
+      gl_FragColor = vec4(underwaterColor(ray,uv,uAspect,uDepth,uTime),1.0);
+    }`;
+  function makeProgram(vertex, fragment) {
+    const program = gl.createProgram();
+    const shaders = [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]].map(([type,source]) => {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader,source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+      gl.attachShader(program,shader);
+      return shader;
+    });
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+    shaders.forEach(shader => gl.deleteShader(shader));
+    return program;
+  }
+
+  let sceneProgram, waterProgram;
+  try {
+    sceneProgram = makeProgram(vertexSource,fragmentSource);
+    waterProgram = makeProgram(waterVertex,waterFragment);
+  } catch (error) {
+    console.error(error);
+    unavailable("The ocean renderer could not start on this browser.");
+    return;
+  }
+  const attributes = Object.fromEntries(["Position","Normal","Color"].map(name => [name,gl.getAttribLocation(sceneProgram,"a"+name)]));
+  const uniforms = Object.fromEntries(["Model","ViewProjection","Eye","Time","Kind","Pixel","ParticleSize","Fog","Glow","Depth","Resolution","Biome"].map(name => [name,gl.getUniformLocation(sceneProgram,"u"+name)]));
+  const waterAttributes = gl.getAttribLocation(waterProgram,"aScreen");
+  const waterUniforms = Object.fromEntries(["Time","Aspect","Depth","Tan","Right","Up","Forward","Biome"].map(name => [name,gl.getUniformLocation(waterProgram,"u"+name)]));
+  const waterBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,waterBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+
+  class Mesh {
+    constructor(){this.vertices=[]}
+    vertex(position,normal,color){this.vertices.push(...position,...normal,...color)}
+    triangle(a,b,c,color,normal){
+      const faceNormal = normal || unit(cross(sub(b,a),sub(c,a)));
+      this.vertex(a,faceNormal,color);
+      this.vertex(b,faceNormal,color);
+      this.vertex(c,faceNormal,color);
+    }
+    quad(a,b,c,d,color){
+      this.triangle(a,b,c,color);
+      this.triangle(a,c,d,color);
+    }
+    buffer(){
+      if (!this.vertices.length) return null;
+      const buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.vertices),gl.STATIC_DRAW);
+      return {buffer,count:this.vertices.length/9};
+    }
+  }
+
+  function model(p=[0,0,0],yaw=0,pitch=0,roll=0,scale=1){
+    const cy=Math.cos(yaw), sy=Math.sin(yaw);
+    const cp=Math.cos(pitch), sp=Math.sin(pitch);
+    const cr=Math.cos(roll), sr=Math.sin(roll);
+    return new Float32Array([
+      (cy*cr+sy*sp*sr)*scale, cp*sr*scale, (-sy*cr+cy*sp*sr)*scale,0,
+      (-cy*sr+sy*sp*cr)*scale, cp*cr*scale, (sy*sr+cy*sp*cr)*scale,0,
+      sy*cp*scale,-sp*scale,cy*cp*scale,0,
+      ...p,1
+    ]);
+  }
+  const identity = model();
+  function transformPoint(matrix,p){
+    return [
+      matrix[0]*p[0]+matrix[4]*p[1]+matrix[8]*p[2]+matrix[12],
+      matrix[1]*p[0]+matrix[5]*p[1]+matrix[9]*p[2]+matrix[13],
+      matrix[2]*p[0]+matrix[6]*p[1]+matrix[10]*p[2]+matrix[14]
+    ];
+  }
+  function multiply(a,b){
+    const out = new Float32Array(16);
+    for(let i=0;i<4;i++) for(let j=0;j<4;j++){
+      out[i*4+j] = a[j]*b[i*4]+a[j+4]*b[i*4+1]+a[j+8]*b[i*4+2]+a[j+12]*b[i*4+3];
+    }
+    return out;
+  }
+  function perspective(fov,aspect,near){
+    const f=1/Math.tan(fov*Math.PI/360), far=1100;
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)/(near-far),-1, 0,0,2*far*near/(near-far),0]);
+  }
+  function lookAt(eye,target){
+    const z=unit(sub(eye,target)), x=unit(cross([0,1,0],z)), y=cross(z,x);
+    return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,eye),-dot(y,eye),-dot(z,eye),1]);
+  }
+
+  function lathe(mesh,rings,sides,palette,offset=[0,0,0],wiggle=0) {
+    const point = ([z,x,y,h=0], angle) => add(offset,[
+      x*Math.cos(angle), y*Math.sin(angle)+h, z+wiggle*Math.sin(angle)
+    ]);
+    for(let ring=0;ring<rings.length-1;ring++){
+      for(let side=0;side<sides;side++){
+        const a=side*TAU/sides, b=(side+1)*TAU/sides;
+        const color=palette(ring,(a+b)*.5);
+        mesh.quad(point(rings[ring],a),point(rings[ring],b),point(rings[ring+1],b),point(rings[ring+1],a),color);
+      }
+    }
+  }
+  function ellipsoid(mesh,center,scale,color,segments=8,bands=5){
+    const rings = Array.from({length:bands+1},(_,i) => {
+      const a=i*Math.PI/bands;
+      return [-Math.cos(a)*scale[2],Math.sin(a)*scale[0],Math.sin(a)*scale[1]];
+    });
+    lathe(mesh,rings,segments,(_,a) => mul(color,.86+.18*Math.max(0,Math.sin(a))),center);
+  }
+  function taper(mesh,start,end,r0,r1,color,sides=5){
+    const axis=unit(sub(end,start));
+    const u=unit(cross(axis,Math.abs(axis[1])>.93?[1,0,0]:[0,1,0]));
+    const v=cross(axis,u);
+    for(let i=0;i<sides;i++){
+      const a=i*TAU/sides,b=(i+1)*TAU/sides;
+      const x=add(mul(u,Math.cos(a)),mul(v,Math.sin(a)));
+      const y=add(mul(u,Math.cos(b)),mul(v,Math.sin(b)));
+      mesh.quad(add(start,mul(x,r0)),add(start,mul(y,r0)),add(end,mul(y,r1)),add(end,mul(x,r1)),mul(color,.86+.18*(i%3)/2));
+      if(r1) mesh.triangle(end,add(end,mul(x,r1)),add(end,mul(y,r1)),color,axis);
+    }
+  }
+  function fin(mesh,outline,color,edgeColor=color){
+    const middle = mul(outline.reduce((a,b)=>add(a,b),[0,0,0]),1/outline.length);
+    const axis = unit(cross(sub(outline[1],outline[0]),sub(outline[2],outline[0])));
+    for(let i=0;i<outline.length;i++){
+      const a=outline[i], b=outline[(i+1)%outline.length];
+      mesh.triangle(a,b,add(middle,mul(axis,.04)),i%2?edgeColor:color);
+      mesh.triangle(b,a,add(middle,mul(axis,-.04)),i%2?edgeColor:color);
+    }
+  }
+  function eye(mesh,x,y,z,r,iris){
+    for(const side of [-1,1]){
+      const center=[x*side,y,z];
+      ellipsoid(mesh,center,[r*.49,r,r],rgb(0x0b253b),8,4);
+      ellipsoid(mesh,add(center,[r*.28*side,r*.015,r*.12]),[r*.36,r*.65,r*.65],iris,7,4);
+      ellipsoid(mesh,add(center,[r*.48*side,r*.045,r*.20]),[r*.29,r*.40,r*.35],rgb(0x071325),7,4);
+      ellipsoid(mesh,add(center,[r*.70*side,r*.24,r*.23]),[r*.12,r*.17,r*.16],rgb(0xf4ffec),6,3);
+    }
+  }
+  function tailFin(mesh,span,length,color,wide=false){
+    fin(mesh,[
+      [0,0,.05],[0,span*.48,-length*.24],[0,span,-length],
+      [0,span*.25,-length*(wide?.91:.73)],[0,0,-length*.55],
+      [0,-span*.25,-length*.72],[0,-span*.78,-length*.90],[0,-span*.39,-length*.24]
+    ],color,mul(color,.76));
+  }
+  function swimmingFins(mesh,color,bulk=1,shark=false) {
+    const dorsal = shark ?
+      [[0,.31,.52],[0,.58,.30],[0,1.05*bulk,-.17],[0,.46,-.46],[0,.30,-.69]] :
+      [[0,.33,.51],[0,.60*bulk,.17],[0,.64*bulk,-.14],[0,.40,-.73],[0,.29,-.82]];
+    fin(mesh,dorsal,color,mul(color,.75));
+    for (const side of [-1,1]){
+      fin(mesh,[[.28*side,-.11,.42],[.43*side,-.14,.21],[.96*bulk*side,-.40,-.57],[.40*side,-.25,-.39],[.25*side,-.21,-.37]],color,mul(color,.72));
+    }
+  }
+  function buildCreature(index){
+    const body=new Mesh(), tail=new Mesh(), jaw=new Mesh();
+    let pivot=-.87, nose=.82, mouthY=-.12;
+    if(index===0){
+      const green=rgb(0x86c8be), mint=rgb(0xbde7ce), navy=rgb(0x499393);
+      ellipsoid(body,[0,0,0],[.33,.27,.76],green,7,5);
+      ellipsoid(body,[0,.13,-.10],[.24,.19,.56],mint,6,5);
+      eye(body,.205,.048,.42,.072,rgb(0x8cb1a6));
+      for(const side of [-1,1]){
+        for(let i=0;i<4;i++){
+          const base=[side*(.29-i*.024),-.04,-.30+i*.16];
+          const bend=[side*(.62-i*.027),-.16,-.45+i*.17];
+          const tip=[side*(.76-i*.041),-.04,-.61+i*.17];
+          taper(body,base,bend,.046,.026,i%2?green:navy,4);
+          taper(body,bend,tip,.027,0,mint,4);
+        }
+        taper(body,[side*.15,.22,.46],[side*.31,.54,.73],.039,.021,green,5);
+        taper(body,[side*.31,.54,.73],[side*.38,.59,1.0],.021,0,mint,5);
+        taper(tail,[0,0,.06],[side*.34,-.13,-.59],.060,0,navy,5);
+      }
+      nose=.63;
+      pivot=-.57;
+    } else if(index===1){
+      const orange=rgb(0xd38743), coral=rgb(0xa34b2e), cream=rgb(0xe4d8c0), border=rgb(0x29303a);
+      const rings=[[-.88,.13,.13],[-.78,.16,.17],[-.71,.19,.22],[-.60,.26,.31],[-.54,.29,.34],[-.40,.33,.39],[-.34,.35,.42],[-.13,.37,.45],[-.065,.375,.455],[.20,.36,.42],[.27,.34,.39],[.42,.30,.34],[.49,.28,.31],[.59,.23,.26],[.73,.14,.17],[.8,0,0]];
+      lathe(body,rings,12,(i,a) => [2,7,10].includes(i)?cream:[1,3,6,8,9,11].includes(i)?border:blend(coral,orange,(Math.sin(a)+1)*.5),[0,0,0],.075);
+      swimmingFins(body,orange,.67);
+      fin(body,[[0,-.34,-.18],[0,-.50,-.49],[0,-.18,-.71]],coral,border);
+      tailFin(tail,.38,.48,orange,true);
+      eye(body,.213,.082,.574,.074,rgb(0xae8b51));
+      ellipsoid(jaw,[0,mouthY,.74],[.13,.075,.09],coral);
+    } else if(index===2){
+      const gold=rgb(0xb69b58), ochre=rgb(0x796942), white=rgb(0xd8ceaa);
+      const rings=[[-.85,.13,.14],[-.74,.34,.33],[-.51,.56,.52],[-.19,.67,.61],[.16,.65,.60],[.47,.56,.53],[.68,.43,.42],[.82,.25,.25],[.9,0,0]];
+      lathe(body,rings,13,(i,a) => Math.sin(a)<-.22?white:blend(gold,ochre,((i*121+Math.floor(a*27))%13)/28));
+      for(let i=0;i<30;i++){
+        const a=i*2.39996, z=.65-i*.047;
+        const r=.66*Math.sqrt(1-z*z/.81);
+        const point=[Math.cos(a)*r,Math.sin(a)*r*.9,z];
+        const tip=add(point,[Math.cos(a)*.24,Math.sin(a)*.21,z*.15]);
+        taper(body,mul(point,.96),tip,.065,0,Math.sin(a)<-.25?white:gold,5);
+      }
+      swimmingFins(body,rgb(0xe99a49),.59);
+      tailFin(tail,.28,.37,gold);
+      eye(body,.355,.19,.65,.086,rgb(0x769c91));
+      ellipsoid(jaw,[0,-.045,.9],[.16,.104,.09],rgb(0xd68648));
+      ellipsoid(jaw,[0,-.045,.963],[.086,.041,.045],rgb(0x552d43),7,4);
+      nose=.95;
+      mouthY=-.04;
+    } else {
+      const orca=index===5, barracuda=index===3, mega=index===6;
+      const top=rgb(orca?0x172842:barracuda?0x548b94:mega?0x495c81:0x567c9e);
+      const belly=rgb(orca?0xf5f2e3:barracuda?0xd4e1b4:mega?0xb7bdca:0xd9e4dc);
+      const flank=rgb(orca?0x252f47:barracuda?0x7fbbaf:mega?0x7886a0:0x8facbe);
+      const finColor=rgb(orca?0x222e43:barracuda?0x426b86:mega?0x475777:0x597698);
+      const rings = barracuda ?
+        [[-1.42,.064,.11],[-1.28,.10,.13],[-.91,.145,.16],[-.50,.19,.22],[-.15,.22,.24],[.24,.23,.23],[.62,.21,.195],[.83,.18,.16],[1.08,.14,.12],[1.33,.105,.087],[1.43,0,0]] :
+        [[-1.20,.105,.13,-.05],[-1.04,.17,.18,-.047],[-.79,.235,.24,-.018],[-.42,.36,.34],[.02,.46,.39],[.39,.51,.42],[.67,.50,.40],[.89,.43,.33,.001],[1.11,.34,.26,.025],[1.30,.24,.17,.045],[1.43,.12,.075,.06],[1.49,0,0,.06]];
+      const fat=mega?1.17:orca?1.05:1;
+      lathe(body,rings.map(([z,x,y,h])=>[z,x*fat,y*fat,h]),14,(i,a)=>{
+        const high=Math.sin(a);
+        if(orca){
+          if (i>=5 && i<=7 && high>.03 && high<.59) return belly;
+          if (high<-.61 && i>2) return belly;
+          if (i<3 && high>.48 && high<.9) return flank;
+          return top;
+        }
+        if(barracuda && i>1 && i<7 && (i%2===0) && high>.10) return mul(top,.70);
+        return high<-.38?belly:high>.42?top:flank;
+      });
+      if(barracuda){
+        fin(body,[[0,.20,.34],[0,.56,.22],[0,.25,-.27],[0,.17,-.44]],finColor);
+        fin(body,[[0,.15,-.58],[0,.37,-.69],[0,.12,-.93]],finColor);
+        for(const side of [-1,1]){
+          fin(body,[[.18*side,-.08,.56],[.51*side,-.25,.04],[.18*side,-.16,.14]],flank,finColor);
+        }
+      } else {
+        swimmingFins(body,finColor,orca?1.45:mega?1.14:1,true);
+        fin(body,[[0,.20,-.77],[0,.40,-.98],[0,.13,-1.12]],finColor);
+        if(!orca){
+          for(const side of [-1,1]){
+            for(let i=0;i<5;i++){
+              const z=.31+i*.062;
+              const x=side*(.465+i*.008)*fat;
+              body.quad([x,.101,z],[x*1.014,.098,z+.027],[x*.951,-.174,z-.015],[x*.944,-.178,z-.039],mul(top,.62));
+            }
+          }
+        }
+      }
+      if(orca){
+        fin(tail,[[0,0,.14],[.99,0,-.51],[.48,0,-.68],[0,0,-.46],[-.48,0,-.68],[-.99,0,-.51]],finColor,flank);
+      } else tailFin(tail,barracuda?.46:mega?.89:.76,barracuda?.60:.68,finColor);
+      eye(body,(barracuda?.169:.38)*fat,barracuda?.039:.09,barracuda?.99:1.015,barracuda?.067:.048,rgb(orca?0x4a5569:barracuda?0xbbab72:0x6a7285));
+      pivot=barracuda?-1.38:-1.17;
+      nose=barracuda?1.29:1.26;
+      mouthY=barracuda?-.088:-.17*fat;
+      const jawWidth=(barracuda?.145:.30)*fat;
+      const jawLift=barracuda?0:.039;
+      ellipsoid(jaw,[0,mouthY+jawLift,nose-(barracuda?.10:.135)],[jawWidth,barracuda?.069:.107,barracuda?.29:.293],belly,9,5);
+      for(const side of [-1,1]){
+        const line=rgb(0x1d283b);
+        jaw.quad([side*jawWidth*.99,mouthY+.035,nose-.244],[side*jawWidth*.97,mouthY+.047,nose-.32],
+                 [side*jawWidth*.49,mouthY+.051,nose+.183],[side*jawWidth*.46,mouthY+.024,nose+.182],line);
+        if(!orca){
+          for(let i=0;i<5;i++){
+            const x=side*jawWidth*(.90-.085*i), z=nose-.22+i*.071;
+            jaw.triangle([x,mouthY+.045,z],[x*.965,mouthY+.045,z+.044],[x*.988,mouthY+.011,z+.018],rgb(0xfff4cd));
+          }
+        }
+      }
+      if(mega){
+        for(let i=0;i<3;i++){
+          const x=.25+i*.065;
+          body.quad([x,.31,1.01-i*.04],[x+.009,.314,1.013-i*.04],[x+.13,.167,1.19-i*.016],[x+.118,.166,1.18-i*.016],rgb(0x969fb2));
+        }
+      }
+    }
+    return {body:body.buffer(),tail:tail.buffer(),jaw:jaw.buffer(),pivot,nose,mouthY};
+  }
+  const creatures=tiers.map((_,index)=>buildCreature(index));
+
+  function buildSalmon(){
+    const body=new Mesh(), tail=new Mesh();
+    const back=rgb(0x456253), side=rgb(0xd87466), belly=rgb(0xeec8a5);
+    const head=rgb(0x849279), finColor=rgb(0x8c514b);
+    const rings=[
+      [-1.17,.085,.09],[-1.00,.112,.13],[-.75,.163,.21],[-.44,.233,.31],
+      [-.11,.283,.38],[.22,.297,.375],[.49,.273,.32],[.67,.229,.24],
+      [.87,.163,.148,-.032],[1.04,.095,.075,-.022],[1.13,0,0,.01]
+    ];
+    lathe(body,rings,18,(i,a)=>{
+      const height=Math.sin(a);
+      if(i>=7) return height<-.51?belly:blend(head,back,Math.max(0,height));
+      const spot=i<7 && height>.08 && ((i*11+Math.floor(a*17))%9)===3;
+      if(spot) return rgb(0x3c4740);
+      return height<-.58?belly:blend(side,back,smooth(clamp((height-.14)/.79,0,1)));
+    });
+    fin(body,[[0,.31,.30],[0,.66,.05],[0,.53,-.25],[0,.27,-.55]],finColor);
+    fin(body,[[0,.18,-.60],[0,.32,-.78],[0,.13,-.94]],finColor);
+    fin(body,[[0,-.27,-.32],[0,-.43,-.62],[0,-.17,-.79]],finColor);
+    for(const direction of [-1,1]){
+      fin(body,[[direction*.21,-.12,.62],[direction*.29,-.15,.42],
+        [direction*.59,-.34,-.11],[direction*.245,-.20,.12]],finColor);
+      fin(body,[[direction*.13,-.26,-.1],[direction*.35,-.42,-.49],
+        [direction*.13,-.27,-.45]],finColor);
+    }
+    tailFin(tail,.46,.54,finColor);
+    eye(body,.161,.065,.824,.064,rgb(0xe9aa54));
+    ellipsoid(body,[0,-.092,1.005],[.104,.044,.123],rgb(0x425349),9,4);
+    return {body:body.buffer(),tail:tail.buffer(),pivot:-1.15};
+  }
+  const salmonIndex=creatures.length;
+  creatures.push(buildSalmon());
+
+  const random=seeded(275033);
+  const scatter=(low,high)=>mix(low,high,random());
+  const surface=116, worldLimit=465;
+  function ground(x,z){
+    const shelfEdge=z+112+x*.12+19*Math.sin(x*.023);
+    const shelf=smooth(clamp(shelfEdge/108,0,1));
+    const canyon=(1-shelf)*12*Math.sin(x*.031+Math.cos(z*.024))*Math.cos(z*.019);
+    return mix(-150,87.6,shelf)+canyon+.72*Math.sin(x*.14+z*.16)+.45*Math.cos(z*.31-x*.22);
+  }
+
+  function buildEnvironment(){
+    const floor=new Mesh(), water=new Mesh(), motes=new Mesh();
+    const patches=new Map();
+    let reef;
+    function selectPatch(x,z){
+      const col=Math.floor(x/24), row=Math.floor(z/24);
+      const key=col+","+row;
+      if(!patches.has(key)) patches.set(key,{mesh:new Mesh(),center:[x,ground(x,z)+3,z]});
+      reef=patches.get(key).mesh;
+    }
+    const sand=rgb(0x516e72), sandShade=rgb(0x303f54);
+    const grid=[-560,-488,-422,-360,-302,-251,-207,-168,-136,-111,-91,-75,-61,-50,-40,-32,-26];
+    for(let i=-22;i<=22;i+=2) grid.push(i);
+    grid.push(...grid.slice(0,17).reverse().map(v=>-v));
+    for(let ix=0;ix<grid.length-1;ix++){
+      for(let iz=0;iz<grid.length-1;iz++){
+        const x=grid[ix], z=grid[iz], xx=grid[ix+1], zz=grid[iz+1];
+        const a=[x,ground(x,z),z], b=[x,ground(x,zz),zz], c=[xx,ground(xx,zz),zz], d=[xx,ground(xx,z),z];
+        const blendSand=()=>blend(sand,sandShade,scatter(.14,.41)+.31*(1-smooth(clamp((a[1]+127)/222,0,1)))+.09*Math.sin(x*.3+z*.2));
+        floor.triangle(a,b,d,blendSand());
+        floor.triangle(d,b,c,blendSand());
+      }
+    }
+    for(let x=-570;x<570;x+=19) for(let z=-570;z<570;z+=19){
+      const palette=()=>blend(rgb(0x429296),rgb(0x245d80),random()*.58);
+      const a=[x,surface,z], b=[x,surface,z+19], c=[x+19,surface,z+19], d=[x+19,surface,z];
+      water.triangle(a,b,c,palette());
+      water.triangle(a,c,d,palette());
+    }
+
+    const rockColors=[0x4e6368,0x4a5e60,0x384551,0x525562,0x34565b];
+    function rock(x,z,size){
+      const center=[x,ground(x,z)+size*.15,z];
+      const color=rgb(rockColors[Math.floor(random()*rockColors.length)]);
+      const top=add(center,[scatter(-.32,.32)*size,scatter(.42,.91)*size,scatter(-.33,.33)*size]);
+      const points=Array.from({length:6},(_,i)=>{
+        const angle=i*TAU/6;
+        return add(center,[Math.cos(angle)*size*scatter(.69,1.16),scatter(-.20,.15)*size,Math.sin(angle)*size*scatter(.67,1.12)]);
+      });
+      const base=add(center,[0,-size*.46,0]);
+      for(let i=0;i<points.length;i++){
+        const next=points[(i+1)%points.length];
+        reef.triangle(next,points[i],top,mul(color,scatter(.74,1.22)));
+        reef.triangle(points[i],next,base,mul(color,scatter(.70,1.02)));
+      }
+    }
+    function coral(x,z,size,color,kind){
+      const root=[x,ground(x,z)-.06,z];
+      if(kind===0 || kind===1){
+        const angle=scatter(-.7,.7);
+        const point=(x,y,z)=>add(root,[size*(x*Math.cos(angle)+z*Math.sin(angle)),y*size,size*(-x*Math.sin(angle)+z*Math.cos(angle))]);
+        const end=point(scatter(-.12,.12),scatter(.67,1.12),0);
+        taper(reef,root,end,size*.16,size*.071,color,6);
+        for(let branch=0;branch<7;branch++){
+          const side=branch%2?1:-1;
+          const start=point(0,scatter(.17,.57),0);
+          const spread=kind===1?.93:.65;
+          const joint=point(side*scatter(.18,.42),scatter(.54,.91),scatter(-.21,.22));
+          const tip=point(side*scatter(.20,spread),scatter(.83,1.36),scatter(-.37,.37));
+          taper(reef,start,joint,size*.103,size*.068,color,5);
+          taper(reef,joint,tip,size*.068,size*.037,mul(color,1.10),5);
+          for(let twig=0;twig<2;twig++){
+            const startTwig=blend(joint,tip,scatter(.2,.62));
+            const endTwig=add(startTwig,[side*scatter(.12,.28)*size,scatter(.19,.42)*size,scatter(-.17,.17)*size]);
+            taper(reef,startTwig,endTwig,size*.044,size*.018,mul(color,1.16),4);
+          }
+        }
+      } else {
+        const dark=mul(color,.36);
+        for(let tube=0;tube<6;tube++){
+          const base=add(root,[scatter(-.47,.47)*size,0,scatter(-.40,.40)*size]);
+          const end=add(base,[scatter(-.24,.24)*size,scatter(.44,1.10)*size,scatter(-.24,.24)*size]);
+          const radius=scatter(.09,.19)*size;
+          for(let j=0;j<7;j++){
+            const a=j*TAU/7,b=(j+1)*TAU/7;
+            const p=(center,angle,r)=>add(center,[Math.cos(angle)*r,0,Math.sin(angle)*r]);
+            reef.quad(p(base,b,radius*.61),p(base,a,radius*.61),p(end,a,radius),p(end,b,radius),mul(color,scatter(.8,1.12)));
+            reef.quad(p(end,b,radius),p(end,a,radius),p(end,a,radius*.56),p(end,b,radius*.56),mul(color,1.19));
+            reef.triangle(p(end,b,radius*.56),p(end,a,radius*.56),add(end,[0,-radius*.85,0]),dark);
+          }
+        }
+      }
+    }
+    function grass(x,z,h,saturation=0){
+      const root=[x,ground(x,z)-.14,z];
+      const base=rgb(saturation?0x4cc19f:0x2d9d8e);
+      const light=rgb(saturation?0x9add81:0x6bbca2);
+      for(let i=0;i<7;i++){
+        const theta=scatter(0,TAU), wide=scatter(.045,.127)*h;
+        const axis=[Math.cos(theta)*wide,0,Math.sin(theta)*wide];
+        const direction=[Math.sin(theta),0,-Math.cos(theta)];
+        const p=add(root,mul(direction,scatter(.04,.31)*h));
+        const mid=add(add(p,mul(direction,h*scatter(.11,.33))),[0,h*scatter(.45,.65),0]);
+        const tip=add(add(mid,mul(direction,h*scatter(.11,.30))),[0,h*scatter(.19,.53),0]);
+        const spine=add(mid,mul(direction,.075*h));
+        reef.triangle(p,sub(mid,axis),spine,base);
+        reef.triangle(p,spine,add(mid,axis),mul(base,.78));
+        reef.triangle(spine,sub(mid,axis),tip,light);
+        reef.triangle(add(mid,axis),spine,tip,mul(light,.77));
+      }
+    }
+    function kelp(x,z,height){
+      const base=[x,ground(x,z)-.1,z];
+      const dark=rgb(0x233d34), pale=rgb(0x67815c);
+      let stem=base;
+      const bend=scatter(-.75,.75)*height*.7;
+      for(let index=1;index<=8;index++){
+        const level=index/8;
+        const top=add(base,[Math.sin(level*1.6)*bend,height*level,.22*Math.sin(level*4)*height]);
+        taper(reef,stem,top,height*(.013-.010*level),height*(.012-.010*level),dark,5);
+        for(const side of [-1,1]){
+          const angle=level*3.1+side*.9;
+          const tangent=[Math.cos(angle)*side,0,Math.sin(angle)*side];
+          const blade=height*(.11+.10*Math.sin(level*3));
+          const root=blend(stem,top,.49+side*.2);
+          const joint=add(root,add(mul(tangent,blade*.43),[0,blade*.29,0]));
+          const tip=add(joint,add(mul(tangent,blade*.53),[0,blade*.58,0]));
+          const width=[-.102*blade*Math.sin(angle),blade*.14,.102*blade*Math.cos(angle)];
+          const color=blend(dark,pale,scatter(.48,.84));
+          const low=add(joint,width), high=sub(joint,width);
+          reef.triangle(root,low,joint,color);
+          reef.triangle(root,joint,high,dark);
+          reef.triangle(joint,low,tip,mul(color,1.18));
+          reef.triangle(high,joint,tip,color);
+        }
+        stem=top;
+      }
+    }
+    function spire(x,z,radius,height,lean){
+      const base=[x,ground(x,z)-radius*.4,z];
+      const color=rgb(0x4b5563);
+      const points=[[0,1],[.28,.97],[.48,.63],[.78,.44],[1,.13]];
+      const ring=(i,j)=>{
+        const [h,width]=points[i];
+        const angle=j*TAU/7+(i%2)*.24;
+        const r=radius*width*(1+.19*Math.sin(j*7.9));
+        return add(base,[Math.cos(angle)*r+lean*h,height*h+Math.sin(j*13+i)*radius*.11,Math.sin(angle)*r]);
+      };
+      for(let i=0;i<points.length-1;i++){
+        for(let j=0;j<7;j++){
+          const side=mul(color,.78+((j*11+i*3)%11)*.047);
+          reef.quad(ring(i,j),ring(i+1,j),ring(i+1,j+1),ring(i,j+1),side);
+        }
+      }
+      reef.triangle(ring(4,0),ring(4,2),ring(4,4),color);
+      reef.triangle(ring(4,0),ring(4,4),ring(4,6),color);
+    }
+    const reefColors=[0x7d777c,0x936a59,0x6d6a86,0x968363,0x5c806c,0x886577];
+    const gardens=[
+      [-6.4,2.2,2.6],[-4.2,-4.8,1.55],[-10.8,-10.9,3.8],
+      [3.4,.8,1.75],[5.6,-4.8,2.6],[10.9,-1.7,2.7],[-2.2,-9.6,1.33],
+      [-18.5,-11,5.3],[13.2,-14,5.1],[18.8,4,3.3],[31.5,-20,7.8],
+      [26,-48,6.4],[-28,-35,7.6],[-42,-68,12.4],[67,-97,13.2]
+    ];
+    for(let i=0;i<73;i++){
+      const radius=scatter(26,490), angle=scatter(0,TAU);
+      gardens.push([Math.cos(angle)*radius,Math.sin(angle)*radius,scatter(1.7,8.7)]);
+    }
+    gardens.forEach(([x,z,size],i)=>{
+      selectPatch(x,z);
+      const color=rgb(reefColors[i%reefColors.length]);
+      for(let j=0;j<3;j++) rock(x+scatter(-.9,.9)*size,z+scatter(-.8,.8)*size,size*scatter(.48,1.20));
+      if(ground(x,z)>22){
+        coral(x-size*.32,z,size*.68,color,i%3);
+        grass(x+size*.46,z+size*.26,size*.85,i%2);
+        if(i%3!==1) kelp(x+size*.81,z+size*.51,size*scatter(1.85,3.1));
+      }else if(i%2===0){
+        coral(x-size*.42,z,size*.77,color,1);
+      }
+    });
+    for(const [x,z,r,h,lean] of [[15,-26,5,21,-4],[-17,-36,8,35,3.5],[39,-50,13,51,-13],[-5,-79,19,58,-11],[51,-113,23,73,9],[-64,-136,27,83,-15],[47,-177,22,57,14],[-30,-220,23,67,-9],[103,-240,26,69,2],[-107,-282,29,79,-13]]){
+      selectPatch(x,z);
+      spire(x,z,r,h,lean);
+      spire(x+r*.71,z+r*.39,r*.69,h*.60,-lean*.48);
+    }
+    for(let i=0;i<30;i++){
+      const x=scatter(-8,8), z=scatter(-13,6);
+      selectPatch(x,z);
+      if (random()>.42) rock(x,z,scatter(.14,.55));
+      else grass(x,z,scatter(.28,.65),i%2);
+    }
+    for(let i=0;i<4700;i++){
+      const x=scatter(-480,480), z=scatter(-480,480);
+      const y=scatter(ground(x,z)+.1,114);
+      motes.vertex([x,y,z],[0,1,0],rgb(i%6?0xaacbcc:0xd9c298));
+    }
+    const nearby=new Mesh();
+    for(let i=0;i<145;i++){
+      nearby.vertex([scatter(-1,1),scatter(-1,1),scatter(-1,1)],[0,1,0],rgb(i%5?0x9abdc5:0xb8a887));
+    }
+    const coralPatches=Array.from(patches.values(),({mesh,center})=>({mesh:mesh.buffer(),center}));
+    return {floor:floor.buffer(),coralPatches,surface:water.buffer(),motes:motes.buffer(),nearby:nearby.buffer()};
+  }
+  const environment=buildEnvironment();
+
+  const fallsToe=131, fallsCrest=137;
+  const riverEnd=riverLegs.at(-1).end;
+  const riverCenter=p=>6.5*Math.sin(p*.047)+3.6*Math.sin(p*.086+.3);
+  const riverHeading=p=>Math.atan2(riverCenter(p-1)-riverCenter(p+1),2);
+  function riverWidth(p){
+    const estuary=1-smooth(clamp((p+4)/34,0,1));
+    const pool=Math.exp(-((p-177)**2)/220)+Math.exp(-((p-117)**2)/30);
+    const chute=Math.exp(-((p-135)**2)/43);
+    return 7.3+estuary*6+pool*2.7-chute*2+.65*Math.sin(p*.19);
+  }
+  function riverSurface(p){
+    return 94+p*.018+2.7*smooth(clamp((p-fallsToe)/(fallsCrest-fallsToe),0,1));
+  }
+  function riverBed(p,offset){
+    return riverSurface(p)-3.7+.37*Math.sin(p*.23+offset*.39)
+      +.22*Math.cos(offset*1.1-p*.31)+2.95*Math.abs(offset/riverWidth(p))**4;
+  }
+  const riverRocks=[
+    [35,-3.9,1.65,2.1],[49,2.6,1.95,2.3],[72,-3.3,1.84,2.7],[83,1.8,2.25,3.55],
+    [91,-3.5,2.15,3.1],[100,2.9,2,3.7],[108,-2.5,1.85,3.05],
+    [127,-3.3,1.6,2.7],[129,3.9,1.85,3.45],[142,3.6,1.5,2.7],
+    [150,-3.5,1.55,2.55],[161,2.2,1.5,2.15],[184,-4.1,1.3,1.75]
+  ].map(([p,offset,radius,height])=>({
+    p,x:riverCenter(p)+offset,y:riverBed(p,offset),radius,height
+  }));
+  const riverPools=[{p:58,offset:4.7},{p:118,offset:-3.8},{p:170,offset:0}];
+  const riverStart=-20, riverLimit=riverEnd+18;
+
+  function buildRiver(){
+    const bed=new Mesh(), surfaceMesh=new Mesh(), scenery=new Mesh(), motes=new Mesh(), foam=new Mesh();
+    const rng=seeded(18593);
+    const range=(a,b)=>mix(a,b,rng());
+    const channel=rgb(0x647955), gravel=rgb(0xb9a57a), deep=rgb(0x476665);
+    const dirt=rgb(0x76664b), grass=rgb(0x667946), moss=rgb(0xa6a571);
+    const crossSection=[-2.65,-1.92,-1.48,-1.18,-1,-.82,-.59,-.35,-.14,0,.14,.35,.59,.82,1,1.18,1.48,1.92,2.65];
+    function terrain(p,fraction){
+      const offset=riverWidth(p)*fraction;
+      const height=Math.abs(fraction);
+      const y=height<=1?riverBed(p,offset):riverSurface(p)+(height-1)*3.9-.76
+        +Math.min(1,height-1)*Math.sin(p*.34+fraction*4)*1.5;
+      return [riverCenter(p)+offset,y,-p];
+    }
+    function waterPoint(p,fraction){
+      return [riverCenter(p)+riverWidth(p)*1.15*fraction,riverSurface(p),-p];
+    }
+    for(let p=riverStart;p<riverLimit;p+=1){
+      const next=p+1;
+      for(let j=0;j<crossSection.length-1;j++){
+        const [left,right]=crossSection.slice(j,j+2);
+        const side=Math.abs((left+right)*.5);
+        const color=side>=1.15?blend(dirt,grass,range(.27,.98)):side>=.89?blend(dirt,moss,range(.10,.56)):
+          blend(p>179?gravel:channel,deep,range(.05,.46)+.1*Math.sin(p*.17+j));
+        bed.quad(terrain(p,left),terrain(p,right),terrain(next,right),terrain(next,left),color);
+      }
+      for(let j=-5;j<5;j++){
+        const froth=p>=fallsToe-3&&p<=fallsCrest+2?range(.84,1):p>=70&&p<=112?range(.23,.70):range(.02,.24);
+        const tint=blend(rgb(0x337f75),rgb(0xe4f6dd),froth*(1-Math.abs(j+.5)*.09));
+        surfaceMesh.quad(waterPoint(p,j/5),waterPoint(p,(j+1)/5),waterPoint(next,(j+1)/5),waterPoint(next,j/5),tint);
+      }
+    }
+    for(const rock of riverRocks){
+      const {x,y,p,radius,height}=rock;
+      const stone=rgb(p%2===0?0x777e68:0x787263);
+      const base=Array.from({length:8},(_,i)=>{
+        const a=i*TAU/8, r=radius*range(.87,1.05);
+        return [x+Math.cos(a)*r,y-.2,-p+Math.sin(a)*r];
+      });
+      const shoulder=base.map(([bx,by,bz])=>[mix(x,bx,.79),by+height*range(.63,.91),mix(-p,bz,.79)]);
+      const top=[x+radius*.12,y+height,-p-radius*.15];
+      for(let i=0;i<base.length;i++){
+        const j=(i+1)%base.length;
+        scenery.quad(base[i],shoulder[i],shoulder[j],base[j],mul(stone,range(.70,1.13)));
+        scenery.triangle(shoulder[i],top,shoulder[j],blend(stone,moss,range(.17,.57)));
+      }
+    }
+    for(let i=0;i<1530;i++){
+      const p=range(riverStart,riverLimit), offset=range(-.94,.94)*riverWidth(p);
+      const size=range(.08,p>180?.51:.38);
+      ellipsoid(scenery,[riverCenter(p)+offset,riverBed(p,offset),-p],
+        [size,range(.37,.69)*size,size*.74],blend(p>180?gravel:dirt,deep,rng()),6,3);
+    }
+    const reeds=rgb(0x718445), tips=rgb(0xc1ac62);
+    for(let patch=0;patch<205;patch++){
+      const p=range(riverStart,riverLimit), side=rng()<.5?-1:1;
+      const fraction=side*range(.78,1.20), root=terrain(p,fraction);
+      for(let i=0;i<6;i++){
+        const height=range(.27,p>28&&p<70?2.45:1.55);
+        const start=add(root,[range(-.31,.31),-.09,range(-.32,.32)]);
+        const mid=add(start,[side*range(.05,.19),height*.62,range(-.14,.14)]);
+        const end=add(mid,[side*range(-.12,.38),height*.38,range(-.20,.20)]);
+        const width=range(.022,.067), color=blend(reeds,tips,range(.07,.82));
+        scenery.quad(add(start,[-width,0,0]),add(start,[width,0,0]),
+          add(mid,[width*.57,0,0]),add(mid,[-width*.57,0,0]),color);
+        scenery.triangle(add(mid,[-width*.57,0,0]),add(mid,[width*.57,0,0]),end,color);
+        if(i===0) taper(scenery,mid,end,.035,.017,gravel,4);
+      }
+    }
+    for(let i=0;i<1700;i++){
+      const p=range(riverStart,riverLimit), offset=range(-.92,.92)*riverWidth(p);
+      const height=range(riverBed(p,offset)+.1,riverSurface(p)-.08);
+      motes.vertex([riverCenter(p)+offset,height,-p],[0,1,0],blend(rgb(0xb9d7af),rgb(0xf8e6ae),rng()));
+    }
+    for(let i=0;i<610;i++){
+      const p=range(fallsToe-3,fallsCrest+1);
+      const x=riverCenter(p)+range(-.88,.88)*riverWidth(p);
+      const height=riverSurface(p)-range(-.25,2.4);
+      foam.vertex([x,height,-p],[0,1,0],blend(rgb(0xb4e3d5),rgb(0xffffef),rng()));
+    }
+    return {floor:bed.buffer(),surface:surfaceMesh.buffer(),scenery:scenery.buffer(),motes:motes.buffer(),foam:foam.buffer()};
+  }
+
+  const forestChunkSize=27, forestFog=33;
+  const forestStart=[0,5.45,6.1];
+  const forestFloor=(x,z)=>-.8+.30*Math.sin(x*.117+z*.098)+.25*Math.cos(z*.173-x*.14);
+  const forestChunks=new Map();
+  let forest, monkeyArt;
+
+  function makeMonkeyArt(){
+    const body=new Mesh(), arms=new Mesh(), hanging=new Mesh(), tail=new Mesh();
+    const fur=rgb(0x935334), dark=rgb(0x64402d), face=rgb(0xd99f66), cream=rgb(0xe4be80);
+    ellipsoid(body,[0,.02,0],[.40,.53,.30],fur,13,8);
+    ellipsoid(body,[0,.035,.23],[.28,.37,.11],face,12,7);
+    ellipsoid(body,[0,.545,.006],[.389,.368,.325],fur,14,9);
+    ellipsoid(body,[0,.507,.255],[.307,.275,.142],face,14,9);
+    ellipsoid(body,[0,.401,.344],[.228,.142,.126],cream,12,7);
+    ellipsoid(body,[0,.447,.441],[.102,.050,.034],dark,10,5);
+    for(const sign of [-1,1]){
+      ellipsoid(body,[sign*.36,.57,.035],[.15,.167,.11],dark,10,6);
+      ellipsoid(body,[sign*.39,.57,.115],[.094,.109,.029],face,10,6);
+      ellipsoid(body,[sign*.137,.611,.367],[.075,.088,.035],cream,10,6);
+      ellipsoid(body,[sign*.135,.605,.394],[.048,.060,.027],rgb(0x2d201a),10,6);
+      ellipsoid(body,[sign*.139,.626,.416],[.015,.019,.012],rgb(0xfff0ce),8,4);
+      const shoulder=[sign*.30,.283,.01];
+      const elbow=[sign*.50,-.03,.02], hand=[sign*.52,-.30,.16];
+      const highElbow=[sign*.53,.69,.01], grip=[sign*.085,1.12,.035];
+      taper(arms,shoulder,elbow,.123,.093,fur,8);
+      taper(arms,elbow,hand,.094,.069,fur,8);
+      ellipsoid(arms,hand,[.101,.113,.09],face,9,6);
+      taper(hanging,shoulder,highElbow,.128,.096,fur,8);
+      taper(hanging,highElbow,grip,.096,.073,fur,8);
+      ellipsoid(hanging,grip,[.090,.105,.094],face,9,6);
+      const hip=[sign*.20,-.295,-.095], knee=[sign*.275,-.51,.10], foot=[sign*.235,-.72,.24];
+      taper(body,hip,knee,.150,.107,dark,8);
+      taper(body,knee,foot,.105,.076,fur,7);
+      ellipsoid(body,foot,[.112,.072,.155],face,9,5);
+    }
+    const curl=[[0,0,0],[0,-.16,-.29],[0,-.13,-.54],[.02,.04,-.77],[.04,.28,-.85],[.05,.47,-.74],[.04,.53,-.57],[.025,.46,-.46]];
+    for(let i=0;i<curl.length-1;i++){
+      const radius=mix(.088,.037,i/(curl.length-1));
+      taper(tail,curl[i],curl[i+1],radius,radius-.006,dark,8);
+      ellipsoid(tail,curl[i+1],[radius-.006,radius-.006,radius-.006],dark,7,4);
+    }
+    const banana=new Mesh(), rope=new Mesh(), knot=new Mesh();
+    const peel=rgb(0xffcd38), ripe=rgb(0xffe26b);
+    const curve=[[-.42,.16,0],[-.33,-.01,0],[-.19,-.17,0],[.005,-.221,0],[.217,-.156,0],[.38,-.01,0],[.43,.137,0]];
+    const sizes=[.023,.071,.104,.112,.105,.071,.027];
+    for(let i=0;i<curve.length-1;i++){
+      taper(banana,curve[i],curve[i+1],sizes[i],sizes[i+1],i%2?ripe:peel,9);
+    }
+    taper(banana,curve[6],[.447,.20,.005],.031,.020,rgb(0x977448),7);
+    ellipsoid(banana,curve[0],[.031,.034,.027],rgb(0x885738),8,4);
+    taper(rope,[0,0,0],[0,1,0],1,1,rgb(0xb1bb68),6);
+    ellipsoid(knot,[0,0,0],[.18,.24,.18],rgb(0xd7e3a1),8,5);
+    return {body:body.buffer(),arms:arms.buffer(),hanging:hanging.buffer(),tail:tail.buffer(),
+      banana:banana.buffer(),rope:rope.buffer(),knot:knot.buffer()};
+  }
+
+  function buildForestChunk(cx,cz){
+    const terrain=new Mesh(), trunks=new Mesh(), crowns=new Mesh(), dust=new Mesh();
+    const trees=[], vines=[], bananas=[];
+    const rng=seeded(Math.imul(cx,0x1f123bb5)^Math.imul(cz,0x4ab9832f)^0x34a129);
+    const range=(a,b)=>mix(a,b,rng());
+    const startX=cx*forestChunkSize, startZ=cz*forestChunkSize;
+    const leaves=[0x3e6132,0x63833c,0x426a43,0x81934b,0x507739].map(rgb);
+    const loam=rgb(0x6a6b45), olive=rgb(0x526d3e), bark=rgb(0x604634), paleBark=rgb(0x9d7350);
+    const point=(x,z)=>[x,forestFloor(x,z),z];
+    for(let i=0;i<6;i++) for(let j=0;j<6;j++){
+      const x=startX+i*4.5,z=startZ+j*4.5;
+      terrain.quad(point(x,z),point(x,z+4.5),point(x+4.5,z+4.5),point(x+4.5,z),blend(loam,olive,range(.1,.85)));
+    }
+    for(let row=0;row<3;row++) for(let col=0;col<3;col++){
+      const id=cx+","+cz+":"+row+col;
+      let x=startX+(col+.5)*9+range(-1.72,1.72);
+      let z=startZ+(row+.5)*9+range(-1.72,1.72);
+      let height=range(13,19.5), radius=range(.53,1.04);
+      const perch=id==="0,0:00", first=id==="-1,-1:22", second=id==="0,-1:10";
+      if(perch){x=4.85;z=6.9;radius=1.04}
+      if(first){x=-4.7;z=-2.5;height=15.7}
+      if(second){x=5.1;z=-13.3;height=16.7}
+      const base=point(x,z), leanX=range(-1.2,1.2), leanZ=range(-1.05,1.05);
+      const stem=f=>add(base,[leanX*f,height*f,leanZ*f]);
+      const trunk=blend(bark,paleBark,range(.08,.58));
+      taper(trunks,base,stem(.35),radius*1.14,radius*.79,trunk,9);
+      taper(trunks,stem(.35),stem(.68),radius*.79,radius*.61,trunk,8);
+      taper(trunks,stem(.68),stem(1),radius*.61,radius*.18,mul(trunk,1.06),8);
+      trees.push({base,top:stem(1),radius});
+      const angle=range(0,TAU);
+      for(let root=0;root<4;root++){
+        const theta=angle+root*TAU/4, reach=range(1.43,2.38)*radius;
+        const foot=point(x+Math.cos(theta)*reach,z+Math.sin(theta)*reach);
+        taper(trunks,stem(.07),foot,radius*.42,.065,trunk,6);
+      }
+      const leaf=leaves[Math.floor(range(0,leaves.length))];
+      for(let branch=0;branch<4;branch++){
+        const theta=angle+branch*TAU/4+range(-.30,.30), spread=range(2.2,4.05);
+        const joint=stem(.67+branch*.061);
+        const lead=add(joint,[Math.cos(theta)*spread*.54,range(.62,1.35),Math.sin(theta)*spread*.54]);
+        const end=add(lead,[Math.cos(theta)*spread*.57,range(.14,1.4),Math.sin(theta)*spread*.57]);
+        taper(trunks,joint,lead,radius*.45,radius*.25,trunk,7);
+        taper(trunks,lead,end,radius*.25,.055,trunk,6);
+        ellipsoid(crowns,end,[range(1.90,3.55),range(1.18,1.85),range(1.90,3.34)],mul(leaf,range(.77,1.17)),8,5);
+      }
+      ellipsoid(crowns,stem(1.035),[2.62,1.74,2.68],mul(leaf,1.08),8,5);
+      // Lower branches provide grab points between the trunks.
+      const side=range(0,TAU), spread=range(2.4,3.55);
+      const arm=stem(range(.72,.86));
+      const anchor=first?[0,11.9,-2.5]:second?[.15,12.7,-13.6]:
+        add(arm,[Math.sin(side)*spread,range(-.18,1.04),Math.cos(side)*spread]);
+      taper(trunks,arm,anchor,radius*.38,.10,trunk,7);
+      ellipsoid(crowns,add(anchor,[0,.55,0]),[1.31,.78,1.37],leaf,7,4);
+      const vine={id,anchor,end:add(anchor,[0,-range(6.7,8.4),0])};
+      vine.perch=[anchor[0],Math.max(3,vine.end[1]+.5),anchor[2]+2.5];
+      const ledge=add(vine.perch,[0,-.73,0]);
+      taper(trunks,stem(clamp((ledge[1]-base[1]-.23)/height,.13,.67)),ledge,radius*.32,.12,trunk,7);
+      vines.push(vine);
+      if(perch){
+        taper(trunks,stem((5.15-base[1])/height),[.25,4.77,forestStart[2]],radius*.48,.18,trunk,8);
+        vines.push({id:id+"-perch",anchor:[.25,11.8,5.9],end:[.25,5.1,5.9],perch:forestStart});
+        taper(trunks,stem(.77),[.25,11.8,5.9],radius*.34,.10,trunk,7);
+        bananas.push({id:id+"-entry",pos:[.03,5.30,2.25]});
+      }
+      if(first){
+        bananas.push({id:id+"-arc",pos:[.05,5.55,-4.55]});
+        bananas.push({id:id+"-jump",pos:[.40,6.45,-8.5]});
+      }
+      for(let item=0;item<2;item++){
+        const phi=side+item*Math.PI+.4;
+        bananas.push({id:id+"-"+item,pos:add(vine.end,[Math.sin(phi)*range(1.2,3.7),range(-.2,1.55),Math.cos(phi)*range(1.2,3.7)])});
+      }
+    }
+    for(let i=0;i<36;i++){
+      const x=startX+range(.4,26.6),z=startZ+range(.4,26.6),bottom=point(x,z);
+      const greens=leaves[Math.floor(range(0,leaves.length))], size=range(.47,1.47);
+      for(let j=0;j<5;j++){
+        const angle=j*TAU/5+range(-.42,.42);
+        const tip=add(bottom,[Math.cos(angle)*size,size*range(.68,1.22),Math.sin(angle)*size]);
+        const mid=blend(bottom,tip,.61), edge=[Math.sin(angle)*size*.16,.07,-Math.cos(angle)*size*.16];
+        crowns.quad(bottom,add(mid,edge),tip,sub(mid,edge),mul(greens,range(.84,1.18)));
+      }
+      dust.vertex([x,range(1.5,17),z],[0,1,0],blend(rgb(0xd7dab0),rgb(0xffe69f),rng()));
+    }
+    return {cx,cz,terrain:terrain.buffer(),trunks:trunks.buffer(),crowns:crowns.buffer(),dust:dust.buffer(),trees,vines,bananas};
+  }
+
+  function updateForestChunks(){
+    const cx=Math.floor(forest.pos[0]/forestChunkSize), cz=Math.floor(forest.pos[2]/forestChunkSize);
+    if(forest.cx===cx && forest.cz===cz) return;
+    forest.cx=cx;
+    forest.cz=cz;
+    for(const [key,chunk] of forestChunks){
+      if(Math.abs(chunk.cx-cx)>2 || Math.abs(chunk.cz-cz)>2){
+        for(const mesh of [chunk.terrain,chunk.trunks,chunk.crowns,chunk.dust]) gl.deleteBuffer(mesh.buffer);
+        forestChunks.delete(key);
+      }
+    }
+    for(let x=cx-2;x<=cx+2;x++) for(let z=cz-2;z<=cz+2;z++){
+      const key=x+","+z;
+      if(!forestChunks.has(key)) forestChunks.set(key,buildForestChunk(x,z));
+    }
+  }
+
+  function swimmer(index,pos,yaw=0,size=1){
+    const species=index===salmonIndex?salmon:tiers[index];
+    return {index,pos,yaw,pitch:0,roll:0,size:species.size*size,vel:[0,0,0],phase:scatter(0,TAU),bite:0};
+  }
+  const sightings=[
+    [23,97,-64,4],[-20,95,-29,3],[32,86,-32,2],[-67,91,-92,4],
+    [70,72,-126,5],[-58,24,-124,5],[228,-91,-328,6],[-244,-105,-377,6]
+  ];
+  let life, prey, hunter, population, tier, mode="intro", handoff, winDelay, toastTime;
+  let boostTime, recharge, now=0;
+  let aim, eyePos, cameraRange, cameraFov, cameraYaw, cameraHeading, viewProjection, pixel=1, screenAspect=1;
+  let guideVisible=false;
+  let feeding, mealsEaten, biteCooldown;
+  let game="chain", river, migration;
+  const coarsePointer=matchMedia("(pointer:coarse)").matches;
+  const keys=new Set();
+  const stick={x:0,y:0,id:null};
+  const introPos=[0,92.0,1.3];
+  const introCamera=8.7;
+  const spawnVectors=[[3.9,.45,-7.4],[-9,.7,-15],[13,-11,-24],[19,-27,-37],[-24,-39,-51],[37,-59,-104]];
+
+  function setMode(value){
+    mode=value;
+    document.body.dataset.mode=value;
+  }
+  function setGame(value){
+    game=value;
+    const {name,tag,heading,intro,start,button}=gameModes[game];
+    document.body.dataset.game=game;
+    for(const choice of Object.values(gameModes)) $(choice.button).setAttribute("aria-pressed",String(choice.button===button));
+    $("wordmark").textContent=name.toUpperCase();
+    $("introTag").textContent=tag;
+    $("introTag").hidden=!tag;
+    $("introTitle").innerHTML=heading;
+    $("introText").textContent=intro;
+    $("startLabel").textContent=start;
+    canvas.setAttribute("aria-label",name+" 3D game");
+    if(game!=="monkey"){
+      const track=$("track"), isSalmon=game==="salmon";
+      const stages=isSalmon?riverLegs:tiers;
+      track.setAttribute("aria-label",isSalmon?"River migration progress":"Food chain tier");
+      track.setAttribute("aria-valuemax",stages.length);
+      segments=stages.map(({name})=>{
+        const segment=document.createElement("span");
+        segment.title=name;
+        return segment;
+      });
+      track.replaceChildren(...segments);
+    }
+    reset();
+  }
+  function updateTrack(index,finished=false){
+    $("tier").textContent=(index+1)+" / "+segments.length;
+    $("track").setAttribute("aria-valuenow",index+1);
+    segments.forEach((element,i)=>element.className=i<index||finished?"complete":i===index?"current":"");
+  }
+  function updateHud(){
+    $("speciesName").textContent=tiers[tier].name;
+    const next=tiers[tier+1];
+    $("nextLabel").textContent=next?"Get eaten by":"Food chain";
+    $("nextName").textContent=next?next.name:"Apex reached";
+    $("targetSpecies").textContent=next?.name||"";
+    $("touchBite").disabled=tier===0;
+    $("biteKey").dataset.locked=String(tier===0);
+    $("fedReadout").hidden=tier===0;
+    updateTrack(tier);
+  }
+
+  function updateRiverStage(){
+    const leg=riverLegs[migration.stage];
+    $("speciesName").textContent=salmon.name;
+    $("nextLabel").textContent=migration.finished?"Migration":"River stretch";
+    $("nextName").textContent=migration.finished?"Complete":leg.name;
+    $("targetSpecies").textContent=leg.name;
+    updateTrack(migration.stage,migration.finished);
+  }
+
+  function resetMigration(){
+    river??=buildRiver();
+    migration={stage:0,stamina:100,leap:null,finished:false,resting:false,damage:0};
+    prey=swimmer(salmonIndex,[riverCenter(0),riverSurface(0)-1.4,0],Math.PI+riverHeading(0));
+    population=[];
+    for(const [p,offset,size] of [[4,-2.8,.69],[12,3,.78],[38,3.8,.72],[61,-3,.82],
+      [117,3.8,.68],[158,-4.5,.87],[183,3.7,.76],[197,-2,.93],[205,3.5,.85],[209,-4.3,.80]]){
+      const actor=swimmer(salmonIndex,[riverCenter(p)+offset,riverSurface(p)-1.76,-p],Math.PI+riverHeading(p),size);
+      population.push({actor,p,offset});
+    }
+    cameraRange=4.8;
+    cameraFov=salmon.fov;
+    updateRiverCamera(0,true);
+    updateRiverStage();
+    updateRiverReadouts();
+  }
+  function resetForest(){
+    monkeyArt??=makeMonkeyArt();
+    forest={
+      pos:forestStart.slice(),vel:[0,0,0],yaw:Math.PI,pitch:0,roll:0,
+      grip:null,recentVine:null,candidate:null,perched:true,regrab:0,
+      collected:new Set(),flashes:[],distance:0,recovered:0
+    };
+    cameraYaw=0;
+    cameraRange=6.9;
+    cameraFov=57;
+    updateForestChunks();
+    updateForestCamera(0,true);
+    updateForestReadouts();
+  }
+  function clampPosition(position,size){
+    const x=clamp(position[0],-worldLimit,worldLimit);
+    const z=clamp(position[2],-worldLimit,worldLimit);
+    return [x,clamp(position[1],ground(x,z)+Math.max(.06,size*.64),surface-Math.max(.35,size*.40)),z];
+  }
+  function spawnHunter(){
+    if (tier===tiers.length-1) return null;
+    const steps=spawnVectors[tier];
+    const x=prey.pos[0]+steps[0];
+    const z=prey.pos[2]+steps[2];
+    const next=tiers[tier+1];
+    const center=clampPosition([Math.abs(x)<worldLimit-5?x:prey.pos[0]-steps[0],
+                                prey.pos[1]+steps[1],
+                                Math.abs(z)<worldLimit-5?z:prey.pos[2]-steps[2]],next.size*1.12);
+    const actor=swimmer(tier+1,center.slice(),tier===0?-1.35:Math.atan2(-steps[0],-steps[2])-.58);
+    return {actor,center,state:"patrol",interest:0,elapsed:0,started:now};
+  }
+  function addSighting(animals,index,point,factor=1){
+    const actor=swimmer(index,clampPosition(point,tiers[index].size*factor),scatter(-Math.PI,Math.PI),factor);
+    animals.push({actor,origin:actor.pos.slice(),respawnAt:0});
+  }
+  function buildPopulation(){
+    const animals=[];
+    sightings.forEach(([x,y,z,index])=>addSighting(animals,index,[x,y,z],.94));
+    const groups=[
+      [0,7,24,125,78,109],[1,8,36,285,70,111],[2,9,67,322,35,102],
+      [3,11,94,345,4,91],[4,10,120,412,-45,84],[5,7,158,444,-75,56],[6,1,285,442,-113,-21]
+    ];
+    for(const [index,count,near,far,low,high] of groups){
+      const offset=scatter(0,TAU);
+      for(let i=0;i<count;i++){
+        const angle=offset+i*TAU/count+scatter(-.17,.17);
+        const radius=scatter(near,far);
+        addSighting(animals,index,[Math.sin(angle)*radius,scatter(low,high),Math.cos(angle)*radius],scatter(.74,1.01));
+      }
+    }
+    return animals;
+  }
+  function seedFeedingGround(){
+    const scale=3+prey.size*1.4;
+    const near=prey.pos;
+    const center=ground(near[0],near[2]);
+    const across=[Math.cos(cameraYaw),0,-Math.sin(cameraYaw)];
+    const forward=[-Math.sin(cameraYaw),0,-Math.cos(cameraYaw)];
+    for(let i=0;i<3;i++){
+      const side=i%2?-1:1;
+      const separation=(tier<3?.47:.9)+i*.52;
+      const pos=add(near,add(mul(across,side*scale*separation),mul(forward,scale*(.67+i*.64))));
+      pos[1]+=scale*(.07-i*.19);
+      pos[1]=Math.max(pos[1],Math.min(near[1],center+scale*.48));
+      addSighting(population,Math.max(0,tier-1-(i===2?1:0)),pos,scatter(.73,1.05));
+    }
+  }
+  function reset(){
+    life=0;
+    tier=0;
+    feeding=null;
+    biteCooldown=0;
+    mealsEaten=0;
+    hunter=null;
+    handoff=null;
+    winDelay=0;
+    toastTime=0;
+    boostTime=0;
+    recharge=0;
+    clearControls();
+    $("overlay").hidden=true;
+    $("announcement").classList.remove("visible");
+    guideVisible=false;
+    $("indicator").hidden=true;
+    $("hunt").hidden=true;
+    $("riverStatus").hidden=true;
+    $("preyMark").hidden=true;
+    if(game==="monkey"){
+      resetForest();
+    }else if(game==="salmon"){
+      resetMigration();
+    }else{
+      $("fed").textContent="0";
+      prey=swimmer(0,introPos.slice(),1.08);
+      hunter=spawnHunter();
+      population=buildPopulation();
+      cameraRange=introCamera;
+      cameraFov=49;
+      cameraYaw=-.065;
+      cameraHeading=cameraYaw;
+      aim=add(prey.pos,[1.55,1.1,-3.3]);
+      eyePos=add(aim,[-.45,cameraRange*.30,cameraRange]);
+      updateHud();
+    }
+  }
+  function clearControls(){
+    keys.clear();
+    stick.x=0; stick.y=0; stick.id=null;
+    $("joystick").firstElementChild.style.transform="";
+  }
+  function launch(){
+    const newForest=mode==="intro" && game==="monkey";
+    setMode("playing");
+    if(newForest) updateForestCamera(0,true);
+    canvas.focus({preventScroll:true});
+  }
+  function gameDialog(kind){
+    setMode(kind);
+    clearControls();
+    const isSalmon=game==="salmon", won=kind==="won";
+    $("dialogLabel").textContent=won?(isSalmon?"Migration complete":"Food chain complete"):gameModes[game].name;
+    $("dialogTitle").textContent=won?(isSalmon?"Home at last.":"Apex reached."):"Paused";
+    $("dialogText").textContent=won?(isSalmon?
+      "You reached your home stream in time to spawn. Other salmon have gathered over the gravel.":
+      "You climbed all the way from plankton to Giant Megalodon. The ocean is yours to explore."):
+      game==="monkey"?"Press Esc or select Resume to return to the forest.":"Press Esc or select Resume to get back into the water.";
+    $("continue").textContent=kind==="won"?"Keep swimming":"Resume";
+    $("overlay").hidden=false;
+    $("continue").focus();
+  }
+  function resume(){
+    $("overlay").hidden=true;
+    $("continue").blur();
+    launch();
+  }
+  function triggerBoost(){
+    if (mode!=="playing" || game==="monkey" || handoff || recharge>0) return;
+    if(game==="salmon"){
+      if(boostTime>0 || migration.leap || migration.stamina<22) return;
+      const p=-prey.pos[2], offset=prey.pos[0]-riverCenter(p);
+      migration.stamina-=22;
+      boostTime=.66;
+      if(p>=fallsToe-5.5 && p<=fallsToe+.15 && Math.abs(offset)<riverWidth(p)*.64){
+        const landing=fallsCrest+2.1;
+        migration.leap={
+          from:prey.pos.slice(),
+          to:[riverCenter(landing)+offset*.43,riverSurface(landing)-.62,-landing],
+          time:0
+        };
+      }
+      return;
+    }
+    boostTime=.66;
+    recharge=2.8;
+  }
+  function applyBounds(actor){
+    actor.pos=clampPosition(actor.pos,actor.size);
+  }
+  function faceDirection(actor,wanted,speed,dt,bank){
+    if(length(wanted)<.075){
+      actor.pitch=mix(actor.pitch,0,fade(2.4,dt));
+      actor.roll=mix(actor.roll,0,fade(2.4,dt));
+      return;
+    }
+    const horizontal=Math.hypot(wanted[0],wanted[2]);
+    const yaw=horizontal>.02?Math.atan2(wanted[0],wanted[2]):actor.yaw;
+    const pitch=-Math.atan2(wanted[1],horizontal);
+    if(bank){
+      const bend=Math.sin(yaw-actor.yaw);
+      actor.roll=mix(actor.roll,-bend*.28,fade(6,dt));
+    }
+    actor.yaw=turn(actor.yaw,yaw,fade(speed,dt));
+    actor.pitch=mix(actor.pitch,pitch,fade(speed,dt));
+  }
+  function swim(actor,desired,dt,response=4,turning=5,bank=false){
+    actor.vel=blend(actor.vel,desired,fade(response,dt));
+    actor.pos=add(actor.pos,mul(actor.vel,dt));
+    faceDirection(actor,length(desired)>.04?desired:actor.vel,turning,dt,bank);
+  }
+  function facing(actor){
+    return [Math.sin(actor.yaw)*Math.cos(actor.pitch),-Math.sin(actor.pitch),Math.cos(actor.yaw)*Math.cos(actor.pitch)];
+  }
+  function mouth(actor){
+    const shape=creatures[actor.index];
+    return transformPoint(model(actor.pos,actor.yaw,actor.pitch,actor.roll,actor.size),[0,shape.mouthY,shape.nose]);
+  }
+  function swimInput(){
+    const active=(...codes)=>Number(codes.some(code=>keys.has(code)));
+    let input=[
+      active("KeyD","ArrowRight")-active("KeyA","ArrowLeft")+stick.x,
+      (active("Space")-active("ShiftLeft","ShiftRight"))*.82,
+      active("KeyS","ArrowDown")-active("KeyW","ArrowUp")+stick.y
+    ];
+    const cosine=Math.cos(cameraYaw), sine=Math.sin(cameraYaw);
+    return [input[0]*cosine+input[2]*sine,input[1],-input[0]*sine+input[2]*cosine];
+  }
+  function playerSwim(dt){
+    let input=swimInput();
+    const boost=boostTime>0;
+    if(boost && length(input)<.02) input=facing(prey);
+    const buoyancy=length(input)<.02?Math.sin(now*1.9)*.048:0;
+    const desired=add(mul(input,tiers[tier].speed*(boost?2.54:1)/Math.max(1,length(input))),[0,buoyancy,0]);
+    swim(prey,desired,dt,boost?9:5.7,tier===0?10:7.7,true);
+    applyBounds(prey);
+    boostTime=Math.max(0,boostTime-dt);
+    recharge=Math.max(0,recharge-dt);
+  }
+
+  function updateMigration(dt){
+    const {leap}=migration;
+    if(leap){
+      leap.time=Math.min(1,leap.time+dt/1.12);
+      const position=blend(leap.from,leap.to,leap.time);
+      position[1]+=Math.sin(leap.time*Math.PI)*3.95;
+      prey.vel=mul(sub(position,prey.pos),1/dt);
+      prey.pos=position;
+      faceDirection(prey,prey.vel,10,dt,true);
+      if(leap.time===1){
+        migration.leap=null;
+        boostTime=0;
+        prey.vel=mul(prey.vel,.28);
+      }
+    }else{
+      const p=-prey.pos[2], offset=prey.pos[0]-riverCenter(p);
+      const edge=clamp(Math.abs(offset)/riverWidth(p),0,1);
+      const rapid=smooth(clamp((p-65)/12,0,1))*smooth(clamp((116-p)/11,0,1));
+      const falls=smooth(clamp((p-120)/10,0,1))*smooth(clamp((139-p)/6,0,1));
+      const inPool=riverPools.some(pool=>Math.hypot(p-pool.p,offset-pool.offset)<3.15);
+      const current=(1.15+rapid*2.7+falls*2.15)*(1-.83*edge**1.5)*(inPool?.24:1);
+      let input=swimInput();
+      const boosting=boostTime>0;
+      const heading=riverHeading(p);
+      const downstream=[Math.sin(heading),0,Math.cos(heading)];
+      const strokes=length(input);
+      if(boosting && strokes<.02) input=mul(downstream,-1);
+      const strength=salmon.speed*(boosting?1.83:mix(.51,1,smooth(clamp(migration.stamina/25,0,1))));
+      const effort=mul(input,strength/Math.max(1,length(input)));
+      const drift=mul(downstream,current);
+      prey.vel=blend(prey.vel,add(effort,drift),fade(boosting?9:5.7,dt));
+      prey.pos=add(prey.pos,mul(prey.vel,dt));
+      const facingCurrent=strokes<.08?mul(downstream,-1):effort;
+      faceDirection(prey,facingCurrent,7.7,dt,true);
+      boundSalmon(p);
+      const upstream=Math.max(0,-dot(unit(input),downstream));
+      migration.resting=!boosting && (inPool || edge>.78) && strokes<.88;
+      if(!boosting){
+        const recovery=inPool?21:edge>.78?13:8.5;
+        const cost=(current*.58+rapid*.72)*upstream+.25;
+        const gain=(strokes<.12||migration.resting)?recovery:-cost;
+        migration.stamina=clamp(migration.stamina+gain*dt,0,100);
+      }
+    }
+    boostTime=Math.max(0,boostTime-dt);
+    migration.damage=Math.max(0,migration.damage-dt);
+    const p=-prey.pos[2], leg=riverLegs[migration.stage];
+    if(p>=leg.end && !migration.finished){
+      if(migration.stage<riverLegs.length-1){
+        migration.stage++;
+        updateRiverStage();
+      }else if(Math.abs(prey.pos[0]-riverCenter(p))<3.6){
+        migration.finished=true;
+        updateRiverStage();
+        gameDialog("won");
+      }
+    }
+    updateRiverReadouts();
+  }
+  function boundSalmon(previous){
+    let [x,y,z]=prey.pos;
+    let p=clamp(-z,riverStart+3,riverLimit-4);
+    if(previous<=fallsToe+.15) p=Math.min(p,fallsToe);
+    for(const rock of riverRocks){
+      if(y>rock.y+rock.height+.22) continue;
+      const dx=x-rock.x, dp=p-rock.p;
+      const distance=Math.hypot(dx,dp), limit=rock.radius*.78+.32;
+      if(distance>=limit) continue;
+      const away=distance>.001?[dx/distance,0,-dp/distance]:[0,0,1];
+      x=rock.x+away[0]*limit;
+      p=rock.p-away[2]*limit;
+      const impact=dot(prey.vel,away);
+      if(impact<-2 && migration.damage===0){
+        migration.stamina=Math.max(0,migration.stamina-6);
+        migration.damage=.7;
+      }
+      if(impact<0) prey.vel=sub(prey.vel,mul(away,impact*1.22));
+    }
+    if(previous<=fallsToe+.15) p=Math.min(p,fallsToe);
+    const center=riverCenter(p), width=riverWidth(p)-.42;
+    const offset=clamp(x-center,-width,width);
+    y=clamp(y,riverBed(p,offset)+.37,riverSurface(p)-.36);
+    prey.pos=[center+offset,y,-p];
+  }
+  function updateRiverReadouts(){
+    const stamina=Math.round(migration.stamina);
+    $("riverDistance").textContent=Math.max(0,Math.floor(-prey.pos[2]))+" m";
+    if($("staminaMeter").getAttribute("aria-valuenow")!==String(stamina)){
+      $("staminaMeter").setAttribute("aria-valuenow",stamina);
+    }
+    $("staminaFill").style.width=stamina+"%";
+    $("staminaFill").dataset.low=String(stamina<25);
+  }
+  function updateRiverFish(dt){
+    for(const {actor,p,offset} of population){
+      const upstream=p+Math.sin(now*.55+actor.phase)*2;
+      const across=offset+.65*Math.sin(now*.71+actor.phase);
+      const x=riverCenter(upstream)+across;
+      const y=riverSurface(upstream)-1.72+.24*Math.cos(now*1.1+actor.phase);
+      const target=[x,y,-upstream];
+      actor.vel=mul(sub(target,actor.pos),1/dt);
+      actor.pos=target;
+      actor.yaw=Math.PI+riverHeading(upstream)+Math.sin(now*.6+actor.phase)*.28;
+    }
+  }
+
+  function findVine(preferred){
+    let best=null, bestScore=Infinity;
+    for(const chunk of forestChunks.values()){
+      if(Math.abs(chunk.cx-forest.cx)>1 || Math.abs(chunk.cz-forest.cz)>1) continue;
+      for(const vine of chunk.vines){
+        if(forest.regrab>0 && vine===forest.recentVine) continue;
+        const offset=sub(vine.anchor,forest.pos);
+        const horizontal=Math.hypot(offset[0],offset[2]), distance=length(offset);
+        if(offset[1]<1.6 || distance>15.3 || horizontal>10.9) continue;
+        const facing=(offset[0]*preferred[0]+offset[2]*preferred[2])/Math.max(1,horizontal);
+        const low=Math.max(vine.end[1]-forest.pos[1]-1.25,0);
+        const score=distance*.32+horizontal*.10+low*.48-facing*6.9+(horizontal<1.6?2.1:0);
+        if(score<bestScore){best=vine;bestScore=score}
+      }
+    }
+    return best;
+  }
+  function recoverMonkey(){
+    const from=forest.recentVine;
+    forest.pos=(from?.perch??forestStart).slice();
+    forest.vel=[0,0,0];
+    forest.pitch=0;
+    forest.roll=0;
+    forest.grip=null;
+    forest.candidate=null;
+    forest.recentVine=null;
+    forest.regrab=.42;
+    forest.recovered=2.1;
+    forest.perched=true;
+    updateForestChunks();
+  }
+  function collideWithTrunks(){
+    for(const chunk of forestChunks.values()){
+      if(Math.abs(chunk.cx-forest.cx)>1 || Math.abs(chunk.cz-forest.cz)>1) continue;
+      for(const tree of chunk.trees){
+        if(forest.pos[1]>tree.top[1]+.26) continue;
+        const fraction=clamp((forest.pos[1]-tree.base[1])/(tree.top[1]-tree.base[1]),0,1);
+        const center=blend(tree.base,tree.top,fraction);
+        const dx=forest.pos[0]-center[0], dz=forest.pos[2]-center[2];
+        const distance=Math.hypot(dx,dz), limit=tree.radius*mix(1.02,.37,fraction)+.34;
+        if(distance>=limit) continue;
+        const away=distance>.001?[dx/distance,0,dz/distance]:[1,0,0];
+        forest.pos[0]=center[0]+away[0]*limit;
+        forest.pos[2]=center[2]+away[2]*limit;
+        const impact=dot(forest.vel,away);
+        if(impact<0) forest.vel=sub(forest.vel,mul(away,impact*1.14));
+      }
+    }
+  }
+  function updateForest(dt){
+    const forward=[-Math.sin(cameraYaw),0,-Math.cos(cameraYaw)];
+    const input=swimInput();
+    input[1]=0;
+    const steer=length(input)>.025?mul(input,1/Math.max(1,length(input))):[0,0,0];
+    const grabbing=keys.has("Space") || keys.has("TouchSwing");
+    const airborne=[forest.vel[0],0,forest.vel[2]];
+    const direction=length(steer)>.1?unit(steer):length(airborne)>2?unit(airborne):forward;
+    const previous=forest.pos.slice();
+    forest.regrab=Math.max(0,forest.regrab-dt);
+    forest.recovered=Math.max(0,forest.recovered-dt);
+    if(forest.grip && !grabbing){
+      forest.grip=null;
+      forest.regrab=.62;
+      forest.vel[1]=Math.max(1.8,forest.vel[1]);
+    }
+    forest.candidate=forest.grip?null:findVine(direction);
+    if(!forest.grip && grabbing && forest.regrab<.40 && forest.candidate){
+      const vine=forest.candidate;
+      forest.grip={vine,distance:clamp(length(sub(vine.anchor,forest.pos)),4.25,14.4)};
+      forest.recentVine=vine;
+      forest.candidate=null;
+      if(forest.perched || length(airborne)<2.1) forest.vel=add(forest.vel,mul(direction,5.3));
+      forest.perched=false;
+    }
+    if(forest.perched && length(steer)>.1){
+      forest.perched=false;
+      forest.vel=mul(steer,3.8);
+    }
+    if(!forest.perched){
+      const pull=forest.grip?add(mul(direction,2.7),mul(steer,8.0)):mul(steer,6.1);
+      forest.vel=add(forest.vel,mul(add(pull,[0,-14.7,0]),dt));
+      const speed=Math.hypot(forest.vel[0],forest.vel[2]), limit=forest.grip?16.5:15.5;
+      if(speed>limit){
+        forest.vel[0]*=limit/speed;
+        forest.vel[2]*=limit/speed;
+      }
+      forest.vel[1]=clamp(forest.vel[1],-18,15);
+      forest.pos=add(forest.pos,mul(forest.vel,dt));
+      if(forest.grip){
+        const {vine,distance}=forest.grip;
+        const offset=sub(forest.pos,vine.anchor);
+        if(length(offset)>distance){
+          const outward=unit(offset);
+          forest.pos=add(vine.anchor,mul(outward,distance));
+          forest.vel=sub(forest.vel,mul(outward,Math.max(0,dot(forest.vel,outward))));
+        }
+      }
+      updateForestChunks();
+      collideWithTrunks();
+      if(forest.pos[1]<forestFloor(forest.pos[0],forest.pos[2])+.72){
+        recoverMonkey();
+      }else{
+        forest.distance+=Math.hypot(forest.pos[0]-previous[0],forest.pos[2]-previous[2]);
+        const horizontal=[forest.vel[0],0,forest.vel[2]];
+        if(length(horizontal)>.64){
+          faceDirection(forest,horizontal,6.8,dt,true);
+        }
+        forest.pitch=mix(forest.pitch,clamp(-forest.vel[1]*.03,-.35,.35),fade(6,dt));
+      }
+    }
+    for(const chunk of forestChunks.values()){
+      if(Math.abs(chunk.cx-forest.cx)>1 || Math.abs(chunk.cz-forest.cz)>1) continue;
+      for(const banana of chunk.bananas){
+        if(!forest.collected.has(banana.id) && length(sub(forest.pos,banana.pos))<1.37){
+          forest.collected.add(banana.id);
+          forest.flashes.push({pos:banana.pos,time:0});
+        }
+      }
+    }
+    for(const flash of forest.flashes) flash.time+=dt;
+    forest.flashes=forest.flashes.filter(flash=>flash.time<.44);
+    updateForestReadouts();
+  }
+  function updateForestReadouts(){
+    $("bananaCount").textContent=String(forest.collected.size);
+    $("forestDistance").textContent=Math.floor(forest.distance)+" m";
+  }
+
+  function updateAnimals(dt){
+    for(const animal of population){
+      const {actor,origin}=animal;
+      if(animal.respawnAt){
+        if(now<animal.respawnAt || length(sub(origin,prey.pos))<Math.max(11,prey.size*3.1)) continue;
+        animal.respawnAt=0;
+        actor.pos=origin.slice();
+        actor.vel=[0,0,0];
+      }
+      const distance=length(sub(actor.pos,prey.pos));
+      if(distance>385) continue;
+      const phase=now*(actor.index===0?.37:actor.index<3?.28:.19)+actor.phase;
+      const range=actor.size*(actor.index>2?3.05:1.55)+(actor.index===0?.46:1.1);
+      const wander=add(origin,[
+        Math.sin(phase)*range,
+        Math.sin(phase*1.37+actor.phase)*range*.26,
+        Math.cos(phase*.84)*range*.77
+      ]);
+      let desired=mul(sub(wander,actor.pos),.78);
+      const fear=Math.max(1.1,prey.size*1.8+actor.size*.58);
+      if(mode==="playing" && actor.index<tier && distance<fear){
+        const escape=unit(sub(actor.pos,prey.pos));
+        desired=add(desired,mul(escape,tiers[tier].speed*(.51+.27*(1-distance/fear))));
+      }
+      swim(actor,desired,dt,1.85,3.8);
+      applyBounds(actor);
+    }
+  }
+  function findMeal(){
+    if(mode!=="playing" || tier===0 || handoff || feeding) return null;
+    const reach=prey.size*.58+.32;
+    const spot=mouth(prey);
+    const forward=facing(prey);
+    let pick=null, score=Infinity;
+    for(const animal of population){
+      const actor=animal.actor;
+      if(animal.respawnAt || actor.index>=tier) continue;
+      const offset=sub(actor.pos,prey.pos);
+      const distance=length(offset);
+      const alignment=dot(unit(offset),forward);
+      const gap=length(sub(actor.pos,spot));
+      if(gap>reach*4.15+1.5 || alignment<-.14) continue;
+      const candidate=gap*(1.16-alignment*.24);
+      const bite=gap<reach+Math.min(actor.size*.32,reach*.57) && alignment>.43;
+      const priority=candidate-(bite?reach*5:0);
+      if(priority>=score) continue;
+      pick={animal,bite};
+      score=priority;
+    }
+    return pick;
+  }
+  function triggerBite(){
+    if(mode!=="playing" || handoff || tier===0 || biteCooldown>0) return;
+    biteCooldown=.46;
+    const target=findMeal();
+    if(!target?.bite) return;
+    const animal=target.animal;
+    animal.respawnAt=now+15;
+    feeding={actor:animal.actor,eater:prey,start:animal.actor.pos.slice(),elapsed:0};
+    mealsEaten++;
+    $("fed").textContent=String(mealsEaten);
+  }
+  function updateFeeding(dt){
+    biteCooldown=Math.max(0,biteCooldown-dt);
+    if(!handoff) prey.bite=Math.sin(clamp(biteCooldown/.46,0,1)*Math.PI)*1.12;
+    if(!feeding) return;
+    feeding.elapsed+=dt;
+    const swallow=smooth(clamp(feeding.elapsed/.32,0,1));
+    feeding.actor.pos=blend(feeding.start,mouth(feeding.eater),swallow);
+    if(feeding.elapsed>=.32) feeding=null;
+  }
+
+  function patrolHunter(dt){
+    const {actor,center}=hunter;
+    const angle=(now-hunter.started)*(tier===0?.60:.42);
+    const radius=actor.size*(tier===0?2.45:1.18)+.35;
+    const drift=[Math.sin(angle)*radius,Math.sin(angle*.86)*radius*.24,(1-Math.cos(angle))*radius*.67];
+    const desired=mul(sub(add(center,drift),actor.pos),hunter.state==="retreat"?1.43:.94);
+    const limit=tiers[tier].speed*(hunter.state==="retreat"?.80:.46);
+    swim(actor,mul(desired,limit/Math.max(limit,length(desired))),dt,1.9,1.9);
+    applyBounds(actor);
+    actor.bite=mix(actor.bite,0,fade(8,dt));
+  }
+  function hunterState(state){
+    hunter.state=state;
+    hunter.elapsed=0;
+    hunter.interest=0;
+  }
+  function updateHunter(dt){
+    if(!hunter) return;
+    const actor=hunter.actor;
+    const data=tiers[tier];
+    const offset=sub(prey.pos,actor.pos);
+    const distance=length(offset);
+    const alert=Math.max(data.alert,actor.size*1.19);
+    const inSight=distance<alert && (distance<alert*.60 || dot(unit(offset),facing(actor))>-.22);
+    hunter.elapsed+=dt;
+
+    if(hunter.state==="retreat"){
+      patrolHunter(dt);
+      if(hunter.elapsed>4.5) hunterState("patrol");
+      return;
+    }
+    if(hunter.state==="patrol"){
+      patrolHunter(dt);
+      hunter.interest=clamp(hunter.interest+(inSight && life>=data.grace?dt:-dt*1.3),0,.62);
+      if(hunter.interest>=.60) hunterState("inspect");
+      return;
+    }
+    if(hunter.state==="inspect"){
+      if(distance>alert*1.36){
+        hunterState("retreat");
+        return;
+      }
+      const approach=clamp((distance-actor.size*.83)/alert,0,.40);
+      actor.vel=blend(actor.vel,mul(unit(offset),data.speed*approach),fade(2.15,dt));
+      actor.pos=add(actor.pos,mul(actor.vel,dt));
+      applyBounds(actor);
+      faceDirection(actor,offset,2.52,dt);
+      if(hunter.elapsed>2.38-tier*.075) hunterState("pursuit");
+      return;
+    }
+    if(hunter.elapsed>12 || (hunter.elapsed>1.75 && distance>alert*1.77)){
+      hunterState("retreat");
+      return;
+    }
+    const lead=add(offset,mul(prey.vel,Math.min(.33,distance/(data.speed*8))));
+    const reach=actor.size*(tier<3?.75:1.04)+prey.size*.48;
+    const attackSpeed=data.speed*(tier===0?.90:.92);
+    const burst=mix(.43,1,clamp(hunter.elapsed/.68,0,1));
+    const desired=mul(unit(lead),attackSpeed*burst*clamp((distance-reach*.45)/(reach*1.1),.43,1));
+    swim(actor,desired,dt,3.2,4.7);
+    applyBounds(actor);
+    const strike=length(sub(prey.pos,mouth(actor)));
+    const catchRadius=actor.size*(tier<3?.42:.43)+prey.size*.42;
+    actor.bite=mix(actor.bite,strike<catchRadius*2.15?.74:0,fade(9,dt));
+    if((strike<catchRadius && dot(unit(offset),facing(actor))>.40) ||
+       distance<actor.size*.23+prey.size*.29){
+      handoff={loser:prey,winner:actor,elapsed:0,committed:false,start:prey.pos.slice()};
+      boostTime=0;
+      biteCooldown=0;
+      $("announcementLabel").textContent="Eaten by";
+      $("announcementName").textContent=tiers[tier+1].name;
+      $("announcement").classList.add("visible");
+      toastTime=2.3;
+    }
+  }
+  function animateHandoff(dt){
+    const change=handoff;
+    change.elapsed+=dt;
+    const {winner,loser,elapsed}=change;
+    const glide=mul(facing(winner),tiers[winner.index].speed*.25);
+    winner.pitch=mix(winner.pitch,0,fade(2.1,dt));
+    if(elapsed>.38) winner.yaw=turn(winner.yaw,Math.sin(winner.yaw)<0?-1.14:1.14,fade(1.85,dt));
+    winner.vel=blend(winner.vel,glide,fade(2.7,dt));
+    winner.pos=add(winner.pos,mul(winner.vel,dt));
+    applyBounds(winner);
+    const swallow=smooth(clamp(elapsed/.37,0,1));
+    loser.pos=blend(change.start,mouth(winner),swallow);
+    winner.bite=elapsed<.28?mix(.8,1.25,elapsed/.28):1.25*(1-smooth(clamp((elapsed-.28)/.26,0,1)));
+    if(elapsed>=.36 && !change.committed){
+      change.committed=true;
+      tier=winner.index;
+      prey=winner;
+      hunter=null;
+      recharge=0;
+      updateHud();
+    }
+    if(elapsed>=.98){
+      winner.bite=0;
+      handoff=null;
+      life=0;
+      hunter=spawnHunter();
+      seedFeedingGround();
+      if(!hunter) winDelay=1.35;
+      updateHud();
+    }
+  }
+
+  function cameraBoom(yaw,range,tilt){
+    const x=Math.sin(yaw)*range, z=Math.cos(yaw)*range;
+    let height=range*tilt;
+    const margin=Math.max(.15,range*.031);
+    for(let i=1;i<=12;i++){
+      const t=i/12;
+      const rock=ground(aim[0]+x*t,aim[2]+z*t);
+      height=Math.max(height,(rock+margin-aim[1])/t);
+    }
+    return [x,height,z];
+  }
+  function updateCamera(dt){
+    const actor=handoff?handoff.winner:prey;
+    const from=tiers[handoff?handoff.loser.index:tier];
+    const to=tiers[actor.index];
+    const t=handoff?smooth(clamp(handoff.elapsed/.86,0,1)):1;
+    const zoom=mode==="intro"?introCamera:mix(from.camera,to.camera,t);
+    const fov=(mode==="intro"?49:mix(from.fov,to.fov,t))+(motionReduced?0:boostTime*7.7);
+    cameraRange=mix(cameraRange,zoom,fade(handoff?3.7:4.8,dt));
+    cameraFov=mix(cameraFov,fov,fade(5,dt));
+    let center=handoff?blend(handoff.loser.pos,actor.pos,t):prey.pos;
+    const lead=mode==="intro"?[1.55,.93,-2.62]:mul(actor.vel,.085);
+    center=add(center,add(lead,[0,cameraRange*.022,-cameraRange*.085]));
+    aim=blend(aim,center,fade(handoff?5.4:5.0,dt));
+    const tilt=mode!=="intro"&&tier===0?.19:.28;
+    const maximumLift=Math.max(0,Math.min(cameraRange*.61,surface-1-aim[1]));
+    if(cameraBoom(cameraHeading,cameraRange,tilt)[1]>maximumLift && mode!=="intro"){
+      let best=Infinity;
+      for(const angle of [0,.48,-.48,.96,-.96,1.44,-1.44,1.92,-1.92,2.4,-2.4,Math.PI]){
+        const heading=cameraYaw+angle;
+        const height=cameraBoom(heading,cameraRange,tilt)[1];
+        const penalty=Math.max(0,height-maximumLift);
+        const score=penalty*4/cameraRange+height*.31/cameraRange+Math.abs(angle)*.24;
+        if(score>=best) continue;
+        best=score;
+        cameraHeading=heading;
+      }
+    }
+    cameraYaw=turn(cameraYaw,cameraHeading,fade(motionReduced?10:4.7,dt));
+    let offset=cameraBoom(cameraYaw,cameraRange,tilt);
+    const ceiling=surface-1-aim[1];
+    if(offset[1]>ceiling){
+      for(const fraction of [.86,.71,.56,.41,.27,.15]){
+        offset=cameraBoom(cameraYaw,cameraRange*fraction,tilt);
+        if(offset[1]<=ceiling) break;
+      }
+    }
+    offset[1]=Math.min(offset[1],ceiling);
+    eyePos=add(aim,offset);
+  }
+
+  function updateRiverCamera(dt,snap=false){
+    const p=-prey.pos[2], preview=mode==="intro";
+    const compact=canvas.clientWidth<660;
+    const yaw=riverHeading(p)+(preview?1.27:0);
+    const range=preview?4.8:salmon.camera;
+    cameraYaw=snap?yaw:turn(cameraYaw,yaw,fade(motionReduced?10:4.7,dt));
+    cameraRange=mix(cameraRange,range,fade(4.8,dt));
+    cameraFov=mix(cameraFov,salmon.fov+(motionReduced?0:boostTime*6),fade(5,dt));
+    const right=[Math.cos(cameraYaw),0,-Math.sin(cameraYaw)];
+    const behind=[Math.sin(cameraYaw),0,Math.cos(cameraYaw)];
+    const focus=preview?add(prey.pos,add([0,compact?-.46:0,0],mul(right,compact?-.57:-1.62))):
+      add(prey.pos,add([0,.30,0],mul(behind,-1.43)));
+    aim=snap?focus:blend(aim,focus,fade(7.5,dt));
+    const offset=mul(behind,cameraRange);
+    const cameraP=-(aim[2]+offset[2]);
+    const cameraX=aim[0]+offset[0]-riverCenter(cameraP);
+    const bottom=riverBed(cameraP,clamp(cameraX,-riverWidth(cameraP),riverWidth(cameraP)))+.42;
+    const ceiling=riverSurface(cameraP)-.22;
+    const lift=migration.leap?.time??0;
+    offset[1]=Math.max(bottom,Math.min(aim[1]+(preview?.76:1.04),ceiling)+Math.sin(lift*Math.PI)*3.95)-aim[1];
+    if(!preview){
+      offset[0]=clamp(cameraX,-riverWidth(cameraP)+.34,riverWidth(cameraP)-.34)-aim[0]+riverCenter(cameraP);
+    }
+    eyePos=add(aim,offset);
+  }
+
+  function updateForestCamera(dt,snap=false){
+    const intro=mode==="intro", compact=canvas.clientWidth<660;
+    const speed=Math.hypot(forest.vel[0],forest.vel[2]);
+    const look=intro?-.68:Math.atan2(-forest.vel[0],-forest.vel[2]);
+    const reversing=keys.has("KeyS")||keys.has("ArrowDown")||stick.y>.2;
+    if(snap) cameraYaw=intro?look:0;
+    else if(!intro && !reversing && speed>1.3) cameraYaw=turn(cameraYaw,look,fade(motionReduced?4:2.55,dt));
+    const behind=[Math.sin(cameraYaw),0,Math.cos(cameraYaw)];
+    const right=[Math.cos(cameraYaw),0,-Math.sin(cameraYaw)];
+    const focus=intro?add(forest.pos,add([0,compact?-.46:.34,0],mul(right,compact?-.61:-1.64))):
+      add(forest.pos,add([0,.53,0],mul(behind,-1.30)));
+    aim=snap?focus:blend(aim,focus,fade(7.7,dt));
+    const range=intro?5.3:6.9;
+    let clear=range;
+    if(!intro){
+      for(const chunk of forestChunks.values()){
+        if(Math.abs(chunk.cx-forest.cx)>1 || Math.abs(chunk.cz-forest.cz)>1) continue;
+        for(const tree of chunk.trees){
+          if(aim[1]>tree.top[1]) continue;
+          const offset=sub(tree.base,aim), depth=dot(offset,behind);
+          if(depth>1.3 && depth<clear+.5 && Math.abs(dot(offset,right))<tree.radius+.33){
+            clear=Math.max(2.15,depth-tree.radius-.5);
+          }
+        }
+      }
+    }
+    cameraRange=snap?clear:mix(cameraRange,clear,fade(clear<cameraRange?10:4.7,dt));
+    cameraFov=mix(cameraFov,55+(motionReduced?0:Math.min(4.8,speed*.3)),fade(4,dt));
+    eyePos=add(aim,add(mul(behind,cameraRange),[0,intro?.4:1.55,0]));
+  }
+
+  function resize(){
+    pixel=Math.min(devicePixelRatio||1,1.7);
+    const width=Math.max(1,Math.round(canvas.clientWidth*pixel));
+    const height=Math.max(1,Math.round(canvas.clientHeight*pixel));
+    if(canvas.width!==width||canvas.height!==height){
+      canvas.width=width;
+      canvas.height=height;
+      gl.viewport(0,0,width,height);
+    }
+    screenAspect=width/height;
+  }
+  function draw(mesh,matrix,mode=0,glow=0,pointSize=1){
+    if(!mesh) return;
+    gl.uniformMatrix4fv(uniforms.Model,false,matrix);
+    gl.uniform1f(uniforms.Kind,mode);
+    gl.uniform1f(uniforms.Glow,glow);
+    gl.uniform1f(uniforms.ParticleSize,pointSize);
+    gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
+    gl.vertexAttribPointer(attributes.Position,3,gl.FLOAT,false,36,0);
+    gl.vertexAttribPointer(attributes.Normal,3,gl.FLOAT,false,36,12);
+    gl.vertexAttribPointer(attributes.Color,3,gl.FLOAT,false,36,24);
+    gl.drawArrays(mode===2||mode===4?gl.POINTS:gl.TRIANGLES,0,mesh.count);
+  }
+  function drawAnimal(actor,factor=1,standing=false){
+    const shape=creatures[actor.index];
+    const isSalmon=actor.index===salmonIndex;
+    const speed=length(actor.vel)/(isSalmon?salmon:tiers[actor.index]).speed;
+    const beat=now*(actor.index===0?10.3:isSalmon?6.6:actor.index<3?7.3:actor.index<5?5.2:3.3)+actor.phase;
+    const swing=Math.sin(beat)*(.16+.27*Math.min(1,speed));
+    const roll=actor.roll+Math.sin(beat*.52)*(actor.index===0?.08:.027);
+    const place=standing?add(actor.pos,[0,Math.sin(now*1.55)*Math.min(.083,actor.size*.18),0]):actor.pos;
+    const matrix=model(place,actor.yaw,actor.pitch,roll,actor.size*factor);
+    draw(shape.body,matrix,0,actor.index===0?.24:isSalmon?.11:.04);
+    const tailSwing=actor.index===5?model([0,0,shape.pivot],0,swing):model([0,0,shape.pivot],swing);
+    draw(shape.tail,multiply(matrix,tailSwing),0,.025);
+    if(shape.jaw){
+      const bite=actor.bite*(actor.index>=3?.78:1);
+      const jaws=model([0,-bite*.12,0],0,bite*.18);
+      draw(shape.jaw,multiply(matrix,jaws),0,.03);
+    }
+  }
+
+  function drawRope(anchor,tip,radius,glow=0){
+    const lengthwise=sub(tip,anchor);
+    const axis=unit(lengthwise);
+    const right=mul(unit(cross(axis,Math.abs(axis[2])>.94?[1,0,0]:[0,0,1])),radius);
+    const forward=cross(right,axis);
+    const matrix=new Float32Array([...right,0,...lengthwise,0,...forward,0,...anchor,1]);
+    draw(monkeyArt.rope,matrix,0,glow);
+  }
+  function drawForest(){
+    const intro=mode==="intro";
+    const pitch=intro?0:forest.pitch;
+    const yaw=intro?-.37+Math.sin(now*.92)*.26:forest.yaw;
+    const roll=intro?0:forest.roll;
+    const pos=add(forest.pos,[0,forest.perched?Math.sin(now*2)*.027:0,0]);
+    const body=model(pos,yaw,pitch,roll);
+    const grip=forest.grip;
+    for(const chunk of forestChunks.values()){
+      const x=(chunk.cx+.5)*forestChunkSize-eyePos[0], z=(chunk.cz+.5)*forestChunkSize-eyePos[2];
+      if(Math.hypot(x,z)>forestFog*1.8+17) continue;
+      draw(chunk.terrain,identity);
+      draw(chunk.trunks,identity);
+      draw(chunk.crowns,identity);
+      for(const vine of chunk.vines){
+        if(vine===grip?.vine || length(sub(vine.end,eyePos))>35) continue;
+        const active=vine===forest.candidate;
+        const tip=add(vine.end,[Math.sin(now*1.26+vine.anchor[0])*.13,0,Math.cos(now*1.0+vine.anchor[2])*.11]);
+        drawRope(vine.anchor,tip,active?.084:.052,active?.31:0);
+        if(active) draw(monkeyArt.knot,model(tip),0,.38);
+      }
+      for(const banana of chunk.bananas){
+        if(forest.collected.has(banana.id) || length(sub(banana.pos,eyePos))>33) continue;
+        const bob=motionReduced?0:Math.sin(now*2+banana.pos[0])*.15;
+        const spin=motionReduced?.53:now*1.6+banana.pos[2];
+        draw(monkeyArt.banana,model(add(banana.pos,[0,bob,0]),spin,0,.10,1.08),0,.48);
+      }
+    }
+    for(const flash of forest.flashes){
+      const y=flash.time*2.7;
+      const scale=mix(1.05,.14,smooth(flash.time/.44));
+      draw(monkeyArt.banana,model(add(flash.pos,[0,y,0]),flash.time*17,0,.1,scale),0,.75);
+    }
+    draw(monkeyArt.body,body,0,.11);
+    draw(grip?monkeyArt.hanging:monkeyArt.arms,body,0,.11);
+    const tail=model([0,-.26,-.21],Math.sin(now*3.1)*(grip?.34:.24),Math.sin(now*2.1)*.18);
+    draw(monkeyArt.tail,multiply(body,tail),0,.065);
+    if(grip) drawRope(grip.vine.anchor,transformPoint(body,[0,1.12,.035]),.079,.31);
+  }
+
+  function render(){
+    resize();
+    const field=cameraFov+(screenAspect<1.10?Math.min(15,10/screenAspect):0);
+    const view=lookAt(eyePos,aim);
+    const isSalmon=game==="salmon", isForest=game==="monkey";
+    const biome=isForest?2:isSalmon?1:0;
+    const waterDepth=isForest?0:isSalmon?.06:smooth(clamp((surface-eyePos[1])/215,0,1));
+    const sight=isForest?forestFog:isSalmon?salmon.fog:mode==="intro"?46:mix(tiers[handoff?.loser.index??tier].fog,tiers[handoff?.winner.index??tier].fog,handoff?smooth(clamp(handoff.elapsed/.98,0,1)):1);
+    viewProjection=multiply(perspective(field,screenAspect,Math.max(.028,cameraRange*.014)),view);
+    gl.disable(gl.DEPTH_TEST);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(waterProgram);
+    for(const location of Object.values(attributes)) gl.disableVertexAttribArray(location);
+    gl.uniform1f(waterUniforms.Time,now);
+    gl.uniform1f(waterUniforms.Aspect,screenAspect);
+    gl.uniform1f(waterUniforms.Depth,waterDepth);
+    gl.uniform1f(waterUniforms.Biome,biome);
+    gl.uniform1f(waterUniforms.Tan,Math.tan(field*Math.PI/360));
+    gl.uniform3fv(waterUniforms.Right,[view[0],view[4],view[8]]);
+    gl.uniform3fv(waterUniforms.Up,[view[1],view[5],view[9]]);
+    gl.uniform3fv(waterUniforms.Forward,[-view[2],-view[6],-view[10]]);
+    gl.bindBuffer(gl.ARRAY_BUFFER,waterBuffer);
+    gl.enableVertexAttribArray(waterAttributes);
+    gl.vertexAttribPointer(waterAttributes,2,gl.FLOAT,false,0,0);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+
+    gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(sceneProgram);
+    gl.disableVertexAttribArray(waterAttributes);
+    for(const location of Object.values(attributes)) gl.enableVertexAttribArray(location);
+    gl.uniformMatrix4fv(uniforms.ViewProjection,false,viewProjection);
+    gl.uniform3fv(uniforms.Eye,eyePos);
+    gl.uniform1f(uniforms.Time,now);
+    gl.uniform1f(uniforms.Pixel,pixel);
+    gl.uniform1f(uniforms.Depth,waterDepth);
+    gl.uniform1f(uniforms.Biome,biome);
+    gl.uniform2f(uniforms.Resolution,canvas.width,canvas.height);
+    gl.uniform1f(uniforms.Fog,sight);
+    if(isForest){
+      drawForest();
+    }else if(isSalmon){
+      draw(river.floor,identity);
+      draw(river.scenery,identity);
+      draw(river.surface,identity,3);
+    }else{
+      draw(environment.floor,identity);
+      for(const patch of environment.coralPatches){
+        if(length(sub(patch.center,eyePos))<sight*1.70+42) draw(patch.mesh,identity);
+      }
+      draw(environment.surface,identity,1);
+    }
+    if(!isForest){
+      for(const {actor,respawnAt} of population){
+        if(!respawnAt && length(sub(actor.pos,eyePos))<sight*1.98+actor.size*1.9) drawAnimal(actor);
+      }
+      if(feeding) drawAnimal(feeding.actor,Math.max(.017,1-smooth(feeding.elapsed/.32)));
+      if(handoff){
+        if(handoff.elapsed<.43) drawAnimal(handoff.loser,Math.max(.025,1-smooth(clamp(handoff.elapsed/.42,0,1))));
+        drawAnimal(handoff.winner);
+      }else{
+        drawAnimal(prey,1,mode==="intro");
+        if(hunter) drawAnimal(hunter.actor);
+      }
+    }
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    if(isForest){
+      for(const chunk of forestChunks.values()){
+        if(Math.abs(chunk.cx-forest.cx)<=1&&Math.abs(chunk.cz-forest.cz)<=1) draw(chunk.dust,identity,2,0,.88);
+      }
+    }else draw(isSalmon?river.motes:environment.motes,identity,2,0,1.25);
+    if(isSalmon && Math.abs(eyePos[2]+fallsToe)<45) draw(river.foam,identity,4,0,1.52);
+    if(!isSalmon&&!isForest) draw(environment.nearby,model(add(aim,[0,cameraRange*.28,-cameraRange*.98]),0,0,0,cameraRange*2.7),2,0,.69);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+
+  function project(p){
+    const a=viewProjection;
+    const w=a[3]*p[0]+a[7]*p[1]+a[11]*p[2]+a[15];
+    const divisor=Math.max(.08,Math.abs(w));
+    return [
+      (a[0]*p[0]+a[4]*p[1]+a[8]*p[2]+a[12])/divisor,
+      (a[1]*p[0]+a[5]*p[1]+a[9]*p[2]+a[13])/divisor,
+      w
+    ];
+  }
+  function showGuide(visible){
+    if(guideVisible!==visible){
+      guideVisible=visible;
+      $("indicator").hidden=!guideVisible;
+    }
+  }
+  function positionGuide(target,distance,minY){
+    const width=canvas.clientWidth,height=canvas.clientHeight;
+    const p=project(target);
+    const marker=$("indicator");
+    let x=(p[0]*.5+.5)*width, y=(.5-p[1]*.5)*height;
+    const markerHalf=clamp(marker.offsetWidth*.5+7,53,128);
+    const top=minY??(width<=650?145:142);
+    const bottom=height-(matchMedia("(pointer:coarse)").matches?181:88);
+    const low=Math.max(top+8,bottom);
+    if(p[2]<=0 && Math.abs(p[0])<.24) x=p[0]<0?0:width;
+    const edge=(x<markerHalf||x>width-markerHalf||y<top||y>low||p[2]<=0);
+    marker.dataset.edge=String(edge);
+    const angle=Math.atan2(y-height*.5,x-width*.5)-Math.PI/4;
+    marker.style.setProperty("--arrow",angle+"rad");
+    marker.style.translate=clamp(x,markerHalf,width-markerHalf)+"px "+clamp(y,top,low)+"px";
+    $("targetDistance").textContent=distance<10?distance.toFixed(1)+" m":Math.round(distance)+" m";
+  }
+  function drawGuide(){
+    const eligible=Boolean(hunter && !handoff && mode==="playing");
+    showGuide(eligible);
+    if(!eligible) return;
+    const {actor}=hunter;
+    positionGuide(add(actor.pos,[0,actor.size*.87+cameraRange*.15,0]),length(sub(actor.pos,prey.pos)));
+    const status={
+      patrol:life<tiers[tier].grace?"Patrolling · safe to explore":"Patrolling",
+      inspect:"Investigating you",
+      pursuit:"In pursuit",
+      retreat:"Lost interest"
+    };
+    $("hunt").hidden=false;
+    $("hunt").dataset.state=hunter.state;
+    if($("hunt").textContent!==status[hunter.state]) $("hunt").textContent=status[hunter.state];
+  }
+
+  function drawRiverGuide(){
+    const playing=mode==="playing";
+    showGuide(playing&&!migration.finished);
+    const status=$("riverStatus");
+    status.hidden=!playing||migration.finished;
+    if(status.hidden) return;
+    const p=-prey.pos[2], offset=prey.pos[0]-riverCenter(p);
+    const approaching=p>=fallsToe-11 && p<=fallsToe+.15;
+    const takeoff=p>=fallsToe-5.5 && Math.abs(offset)<riverWidth(p)*.64;
+    const waypoint=migration.stage===3 && p<fallsCrest?(takeoff?fallsCrest+1:fallsToe-1):riverLegs[migration.stage].end;
+    const label=approaching?"Waterfall":riverLegs[migration.stage].name;
+    if($("targetSpecies").textContent!==label) $("targetSpecies").textContent=label;
+    const target=[riverCenter(waypoint),riverSurface(waypoint)-.7,-waypoint];
+    let message="Swim upstream · Rest near the banks";
+    if(migration.leap) message="Clearing the falls";
+    else if(migration.stamina<22) message="Low stamina · Stop swimming to recover";
+    else if(approaching){
+      message=takeoff?(coarsePointer?"Tap Boost":"Press F")+" to leap over the falls":"Aim for the middle of the falls";
+    }else if(migration.resting) message="Recovering stamina";
+    else if(migration.stage===2) message="Fast current · Swim near the banks";
+    else if(migration.stage===4) message="Swim over the gravel to reach the spawning grounds";
+    if(status.textContent!==message) status.textContent=message;
+    positionGuide(target,length(sub(target,prey.pos)),status.getBoundingClientRect().bottom+18);
+  }
+
+  function drawForestGuide(){
+    const playing=mode==="playing";
+    const target=forest.candidate;
+    showGuide(playing && Boolean(target));
+    if(!playing) return;
+    const status=$("monkeyStatus");
+    const action=coarsePointer?"Swing":"Space";
+    const message=forest.grip?(forest.vel[1]>1.4?"Release "+action+" to swing onward":"Keep holding "+action+" through the swing"):
+      target?"Hold "+action+" to grab a vine":
+      forest.recovered>0?"Back on a branch · Look for a vine":"Steer toward the next vine";
+    if(status.textContent!==message) status.textContent=message;
+    if(target){
+      $("targetSpecies").textContent="Vine";
+      positionGuide(target.end,length(sub(target.end,forest.pos)),status.getBoundingClientRect().bottom+19);
+    }
+  }
+
+  function drawMealGuide(){
+    const mealTarget=findMeal();
+    const marker=$("preyMark");
+    if(!mealTarget){
+      marker.hidden=true;
+      return;
+    }
+    const actor=mealTarget.animal.actor;
+    const [x,y,w]=project(add(actor.pos,[0,actor.size*.48+cameraRange*.020,0]));
+    marker.hidden=w<=0 || Math.abs(x)>.95 || Math.abs(y)>.92;
+    if(marker.hidden) return;
+    marker.dataset.reach=String(mealTarget.bite);
+    marker.style.translate=((x*.5+.5)*canvas.clientWidth)+"px "+((.5-y*.5)*canvas.clientHeight)+"px";
+  }
+
+  const controlKeys = new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowLeft","ArrowDown","ArrowRight","Space","ShiftLeft","ShiftRight","KeyF","KeyE"]);
+  window.addEventListener("keydown",event=>{
+    if(event.code==="Escape"){
+      if(mode==="playing") gameDialog("paused");
+      else if(mode==="paused"||mode==="won") resume();
+      return;
+    }
+    if(mode==="intro" && event.code==="Enter" && !(event.target instanceof HTMLButtonElement)) {
+      launch();
+      return;
+    }
+    if(mode!=="playing" || !controlKeys.has(event.code) || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.code==="Space" && event.target instanceof HTMLButtonElement) return;
+    event.preventDefault();
+    keys.add(event.code);
+    if(event.code==="KeyF"&&!event.repeat) triggerBoost();
+    if(game==="chain"&&event.code==="KeyE"&&!event.repeat) triggerBite();
+  });
+  window.addEventListener("keyup",event=>keys.delete(event.code));
+  window.addEventListener("blur",clearControls);
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden&&mode==="playing") gameDialog("paused");
+  });
+  $("start").addEventListener("click",launch);
+  for(const [name,{button}] of Object.entries(gameModes)){
+    $(button).addEventListener("click",()=>{if(game!==name) setGame(name)});
+  }
+  $("changeMode").addEventListener("click",()=>{
+    setMode("intro");
+    reset();
+    $(gameModes[game].button).focus();
+  });
+  $("pause").addEventListener("click",()=>gameDialog("paused"));
+  $("continue").addEventListener("click",resume);
+  $("restart").addEventListener("click",()=>{reset();launch()});
+  const joystick=$("joystick");
+  function applyStick(event){
+    const area=joystick.getBoundingClientRect();
+    const x=(event.clientX-area.left-area.width*.5)/35;
+    const y=(event.clientY-area.top-area.height*.5)/35;
+    const range=Math.max(1,Math.hypot(x,y));
+    stick.x=x/range;
+    stick.y=y/range;
+    joystick.firstElementChild.style.transform="translate("+(stick.x*28)+"px,"+(stick.y*28)+"px)";
+  }
+  joystick.addEventListener("pointerdown",event=>{
+    if(stick.id!==null) return;
+    stick.id=event.pointerId;
+    joystick.setPointerCapture(event.pointerId);
+    applyStick(event);
+  });
+  joystick.addEventListener("pointermove",event=>{if(stick.id===event.pointerId) applyStick(event)});
+  joystick.addEventListener("lostpointercapture",event=>{
+    if(stick.id!==event.pointerId) return;
+    stick.x=0;stick.y=0;stick.id=null;
+    joystick.firstElementChild.style.transform="";
+  });
+  document.querySelectorAll(".touch button").forEach(button=>{
+    const code=button.dataset.key;
+    button.addEventListener("pointerdown",event=>{
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      keys.add(code);
+      if(code==="KeyF") triggerBoost();
+      if(code==="KeyE"&&game==="chain") triggerBite();
+    });
+    button.addEventListener("lostpointercapture",()=>keys.delete(code));
+  });
+
+  canvas.tabIndex=-1;
+  canvas.addEventListener("webglcontextlost",event=>{
+    event.preventDefault();
+    gameDialog("paused");
+    $("dialogText").textContent="The game renderer lost its connection. It will reload if the graphics context returns.";
+    $("continue").disabled=true;
+    $("restart").disabled=true;
+    $("changeMode").disabled=true;
+  });
+  canvas.addEventListener("webglcontextrestored",()=>location.reload(),{once:true});
+  setGame("chain");
+  let last=performance.now();
+  function frame(timestamp){
+    const dt=clamp((timestamp-last)/1000,0,.046);
+    last=timestamp;
+    if(game==="monkey"){
+      if((mode==="playing" || mode==="intro") && dt>0){
+        now+=dt;
+        if(mode==="playing") updateForest(dt);
+        updateForestCamera(dt);
+        render();
+      }
+      drawForestGuide();
+    }else if(game==="salmon"){
+      if((mode==="playing" || mode==="intro") && dt>0){
+        now+=dt;
+        if(mode==="playing") updateMigration(dt);
+        updateRiverFish(dt);
+        updateRiverCamera(dt);
+        render();
+      }
+      drawRiverGuide();
+    }else if(mode==="playing" || mode==="intro"){
+      now+=dt;
+      if(mode==="playing"){
+        life+=dt;
+        if(handoff) animateHandoff(dt);
+        else {
+          playerSwim(dt);
+          updateHunter(dt);
+        }
+        updateFeeding(dt);
+        if(toastTime>0){
+          toastTime-=dt;
+          if(toastTime<=0) $("announcement").classList.remove("visible");
+        }
+        if(winDelay>0){
+          winDelay-=dt;
+          if(winDelay<=0) gameDialog("won");
+        }
+        $("depth").textContent=Math.round(surface-prey.pos[1])+" m";
+        $("boostFill").style.width=Math.round(100*(1-recharge/2.8))+"%";
+        $("boostLabel").textContent=boostTime>0?"Boosting":recharge>0?"Recharging":"Boost ready";
+      } else if(hunter) patrolHunter(dt);
+      updateAnimals(dt);
+      updateCamera(dt);
+      render();
+      if(!hunter || handoff){
+        $("hunt").hidden=true;
+      }
+    }
+    if(game==="chain"){
+      drawGuide();
+      drawMealGuide();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

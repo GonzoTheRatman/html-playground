@@ -1,0 +1,1870 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0f12">
+  <title>Bronze Belt — Minimal Tycoon</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0d0f12;
+      --panel: #15181d;
+      --panel-2: #1a1e24;
+      --line: #2a3038;
+      --muted: #8d96a3;
+      --text: #f3f5f7;
+      --bronze: #bd7445;
+      --bronze-light: #e3a06d;
+      --bronze-dark: #724127;
+      --active-gem-light: #e3a06d;
+      --active-gem: #bd7445;
+      --active-gem-dark: #724127;
+      --active-gem-glow: rgba(227, 160, 109, .7);
+      --active-gem-wash: rgba(189, 116, 69, .12);
+      --green: #70d6a1;
+      --danger: #ef7d7d;
+      --shadow: 0 18px 50px rgba(0, 0, 0, .32);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 50% -15%, var(--active-gem-wash), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      font: 500 15px/1.45 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      overflow-x: hidden;
+    }
+
+    button { font: inherit; }
+
+    .app {
+      width: min(1120px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 26px 0 34px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: max-content;
+      font-weight: 760;
+      letter-spacing: -.02em;
+    }
+
+    .brand-mark {
+      width: 31px;
+      height: 31px;
+      background: linear-gradient(145deg, var(--active-gem-light), var(--active-gem) 48%, var(--active-gem-dark));
+      clip-path: polygon(50% 0, 91% 25%, 82% 77%, 50% 100%, 18% 77%, 9% 25%);
+      filter: drop-shadow(0 5px 10px var(--active-gem-wash));
+    }
+
+    .brand small {
+      display: block;
+      margin-top: -2px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(82px, 1fr));
+      gap: 8px;
+      width: min(850px, 100%);
+    }
+
+    .stat {
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(21, 24, 29, .82);
+    }
+
+    .stat-label {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      display: block;
+      overflow: hidden;
+      font-size: 17px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 760;
+      letter-spacing: -.02em;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .cash-value { color: var(--green); }
+
+    .factory-panel {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(25, 29, 35, .97), rgba(18, 21, 26, .97));
+      box-shadow: var(--shadow);
+    }
+
+    .factory-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 17px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .factory-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13px;
+      font-weight: 760;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 13px rgba(112, 214, 161, .72);
+    }
+
+    .factory-hint {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .stage {
+      position: relative;
+      height: 310px;
+      overflow: hidden;
+      background:
+        linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px),
+        radial-gradient(circle at 50% 45%, rgba(255,255,255,.025), transparent 48%);
+      background-size: 32px 32px, 32px 32px, auto;
+      isolation: isolate;
+    }
+
+    .stage::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 70px;
+      background: linear-gradient(transparent, rgba(0, 0, 0, .2));
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .dropper {
+      position: absolute;
+      top: 48px;
+      left: 24px;
+      width: 100px;
+      height: 125px;
+      z-index: 5;
+    }
+
+    .dropper-body {
+      position: absolute;
+      top: 0;
+      left: 6px;
+      width: 82px;
+      height: 66px;
+      border: 1px solid #3a424d;
+      border-radius: 12px 12px 8px 8px;
+      background: linear-gradient(145deg, #29303a, #171b20);
+      box-shadow: 0 14px 25px rgba(0, 0, 0, .26);
+    }
+
+    .dropper-body::before {
+      content: attr(data-label);
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      color: #8993a0;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .14em;
+    }
+
+    .dropper-light {
+      position: absolute;
+      top: 16px;
+      right: 14px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--active-gem-light);
+      box-shadow: 0 0 11px var(--active-gem-glow);
+    }
+
+    .dropper-chute {
+      position: absolute;
+      top: 59px;
+      left: 31px;
+      width: 33px;
+      height: 53px;
+      border-right: 1px solid #3b434c;
+      border-left: 1px solid #3b434c;
+      background: linear-gradient(90deg, #15191e, #2a3038 50%, #15191e);
+      clip-path: polygon(8% 0, 92% 0, 75% 100%, 25% 100%);
+    }
+
+    .dropper-nozzle {
+      position: absolute;
+      top: 105px;
+      left: 33px;
+      width: 29px;
+      height: 17px;
+      border: 1px solid #414a55;
+      border-radius: 5px;
+      background: #20252c;
+    }
+
+    .dropper.pulse .dropper-body {
+      animation: dropperPulse .22s ease-out;
+    }
+
+    @keyframes dropperPulse {
+      50% { transform: translateY(2px); filter: brightness(1.28); }
+    }
+
+    .belt-shell {
+      position: absolute;
+      top: 157px;
+      right: 92px;
+      left: 94px;
+      height: 84px;
+      z-index: 2;
+    }
+
+    .belt-edge {
+      position: absolute;
+      right: -7px;
+      left: -7px;
+      height: 13px;
+      border: 1px solid #434b55;
+      background: linear-gradient(#313842, #1e2329);
+      box-shadow: 0 8px 15px rgba(0, 0, 0, .2);
+    }
+
+    .belt-edge.top { top: -5px; border-radius: 8px 8px 3px 3px; }
+    .belt-edge.bottom { bottom: -5px; border-radius: 3px 3px 8px 8px; }
+
+    .belt-surface {
+      position: absolute;
+      inset: 7px 0;
+      overflow: visible;
+      border-radius: 4px;
+      background-color: #1c2025;
+      background-image:
+        linear-gradient(90deg, transparent 0 44px, rgba(255,255,255,.065) 44px 47px, transparent 47px 52px),
+        linear-gradient(180deg, rgba(255,255,255,.028), transparent 48%, rgba(0,0,0,.12));
+      background-size: 52px 100%, 100% 100%;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.025);
+    }
+
+    .belt-support {
+      position: absolute;
+      top: 80px;
+      width: 9px;
+      height: 38px;
+      border-radius: 2px;
+      background: #252b33;
+      box-shadow: inset 0 0 0 1px #343c46;
+    }
+
+    .belt-support::after {
+      content: "";
+      position: absolute;
+      right: -14px;
+      bottom: -4px;
+      width: 37px;
+      height: 7px;
+      border-radius: 3px;
+      background: #1b1f25;
+    }
+
+    .belt-support.one { left: 15%; }
+    .belt-support.two { left: 49%; }
+    .belt-support.three { left: 83%; }
+
+    .collector {
+      position: absolute;
+      top: 128px;
+      right: 21px;
+      width: 76px;
+      height: 131px;
+      z-index: 4;
+    }
+
+    .collector-mouth {
+      position: absolute;
+      top: 29px;
+      left: 0;
+      width: 52px;
+      height: 88px;
+      border: 1px solid #414955;
+      border-left: 0;
+      border-radius: 0 12px 12px 0;
+      background:
+        repeating-linear-gradient(135deg, rgba(255,255,255,.03) 0 5px, transparent 5px 11px),
+        #171b20;
+      box-shadow: 10px 12px 24px rgba(0, 0, 0, .22);
+    }
+
+    .collector-core {
+      position: absolute;
+      top: 46px;
+      left: 30px;
+      width: 40px;
+      height: 54px;
+      border: 1px solid #3f4853;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #2d343e, #161a1f);
+    }
+
+    .collector-core::before {
+      content: "$";
+      position: absolute;
+      top: 9px;
+      left: 11px;
+      color: var(--green);
+      font-size: 25px;
+      font-weight: 850;
+      text-shadow: 0 0 15px rgba(112, 214, 161, .35);
+    }
+
+    .collector.pulse .collector-core {
+      animation: collectPulse .28s ease-out;
+    }
+
+    @keyframes collectPulse {
+      45% { transform: scale(1.06); filter: brightness(1.35); }
+    }
+
+    .gem {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 24px;
+      height: 29px;
+      z-index: 8;
+      will-change: left, transform;
+      transform: translate(-50%, -50%);
+      filter: drop-shadow(0 5px 5px rgba(0,0,0,.38));
+      pointer-events: none;
+    }
+
+    .gem-shape {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.42), transparent 29%),
+        linear-gradient(215deg, rgba(255,255,255,.13), transparent 42%),
+        linear-gradient(145deg, var(--gem-light, var(--active-gem-light)), var(--gem, var(--active-gem)) 48%, var(--gem-dark, var(--active-gem-dark)));
+      clip-path: polygon(50% 0, 89% 23%, 80% 74%, 50% 100%, 20% 74%, 11% 23%);
+      box-shadow: inset -4px -7px 9px var(--gem-shadow, rgba(72, 36, 18, .32));
+    }
+
+    .gem-value {
+      position: absolute;
+      top: 31px;
+      left: 50%;
+      padding: 1px 5px;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 5px;
+      background: rgba(12,14,17,.78);
+      color: #d9dde3;
+      font-size: 9px;
+      font-weight: 760;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      transform: translateX(-50%);
+    }
+
+    .gem.boosted .gem-shape {
+      filter: brightness(1.18);
+    }
+
+    .gate {
+      position: absolute;
+      top: -14px;
+      width: 42px;
+      height: 86px;
+      z-index: 6;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .gate::before,
+    .gate::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      width: 6px;
+      height: 73px;
+      border: 1px solid #4b5561;
+      border-radius: 4px;
+      background: linear-gradient(#323a44, #1a1f25);
+    }
+
+    .gate::before { left: 3px; }
+    .gate::after { right: 3px; }
+
+    .gate-cap {
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: 9px;
+      border: 1px solid #4d5662;
+      border-radius: 5px;
+      background: #2a313a;
+    }
+
+    .gate-beam {
+      position: absolute;
+      top: 14px;
+      bottom: 7px;
+      left: 50%;
+      width: 2px;
+      background: rgba(227, 160, 109, .48);
+      box-shadow: 0 0 8px rgba(227, 160, 109, .45);
+      transform: translateX(-50%);
+    }
+
+    .gate-label {
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      color: #b8c0ca;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+
+    .gate.flash .gate-beam {
+      animation: gateFlash .32s ease-out;
+    }
+
+    @keyframes gateFlash {
+      35% {
+        width: 5px;
+        background: #ffd0a9;
+        box-shadow: 0 0 20px rgba(227, 160, 109, .95);
+      }
+    }
+
+    .drop-preview {
+      position: absolute;
+      top: 128px;
+      left: 81px;
+      width: 15px;
+      height: 19px;
+      opacity: 0;
+      z-index: 7;
+      background: linear-gradient(145deg, var(--active-gem-light), var(--active-gem) 55%, var(--active-gem-dark));
+      clip-path: polygon(50% 0, 90% 25%, 80% 75%, 50% 100%, 20% 75%, 10% 25%);
+      pointer-events: none;
+    }
+
+    .drop-preview.fall {
+      animation: gemDrop .34s cubic-bezier(.22,.75,.4,1);
+    }
+
+    @keyframes gemDrop {
+      0% { opacity: 0; transform: translateY(-11px) rotate(0); }
+      18% { opacity: 1; }
+      100% { opacity: 1; transform: translateY(34px) rotate(34deg); }
+    }
+
+    .float-cash {
+      position: absolute;
+      right: 36px;
+      top: 118px;
+      z-index: 12;
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 850;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 3px 9px rgba(0,0,0,.6);
+      pointer-events: none;
+      animation: cashFloat .8s ease-out forwards;
+    }
+
+    @keyframes cashFloat {
+      to { opacity: 0; transform: translateY(-34px); }
+    }
+
+    .empty-gates {
+      position: absolute;
+      top: 111px;
+      left: 50%;
+      z-index: 1;
+      color: rgba(145,154,166,.48);
+      font-size: 11px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      transform: translateX(-50%);
+      pointer-events: none;
+      transition: opacity .2s ease;
+    }
+
+    .legacy-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 20px;
+      margin-top: 14px;
+      padding: 15px 16px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background:
+        radial-gradient(circle at 100% 50%, var(--active-gem-wash), transparent 34%),
+        linear-gradient(180deg, rgba(25,29,35,.98), rgba(19,22,27,.98));
+      box-shadow: 0 12px 32px rgba(0,0,0,.18);
+    }
+
+    .legacy-main { min-width: 0; }
+
+    .legacy-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .legacy-kicker {
+      color: var(--active-gem-light);
+      font-size: 10px;
+      font-weight: 820;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    .legacy-summary {
+      overflow: hidden;
+      font-size: 14px;
+      font-weight: 780;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .legacy-detail {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .legacy-progress {
+      height: 5px;
+      margin-top: 10px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #0e1114;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.04);
+    }
+
+    .legacy-progress-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--active-gem), var(--active-gem-light));
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .2s ease;
+    }
+
+    .legacy-button {
+      min-width: 190px;
+      padding: 11px 14px;
+      border: 1px solid var(--active-gem-dark);
+      border-radius: 11px;
+      background: var(--active-gem-wash);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform .12s ease, border-color .12s ease, filter .12s ease;
+    }
+
+    .legacy-button:hover:not(:disabled) {
+      border-color: var(--active-gem-light);
+      filter: brightness(1.16);
+      transform: translateY(-1px);
+    }
+
+    .legacy-button:active:not(:disabled) { transform: scale(.985); }
+
+    .legacy-button:disabled {
+      border-color: var(--line);
+      background: #171b20;
+      color: var(--muted);
+      cursor: not-allowed;
+      filter: none;
+    }
+
+    .legacy-button strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 820;
+    }
+
+    .legacy-button span {
+      display: block;
+      margin-top: 1px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 720;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .upgrade-card,
+    .boost-card {
+      position: relative;
+      min-height: 166px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: linear-gradient(180deg, rgba(25,29,35,.98), rgba(19,22,27,.98));
+      box-shadow: 0 12px 32px rgba(0,0,0,.18);
+    }
+
+    .upgrade-card {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      padding: 16px;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: transform .14s ease, border-color .14s ease, background .14s ease;
+    }
+
+    .upgrade-card:hover:not(:disabled) {
+      border-color: #4a535f;
+      background: linear-gradient(180deg, #20252c, #171b20);
+      transform: translateY(-2px);
+    }
+
+    .upgrade-card:active:not(:disabled) { transform: translateY(0) scale(.985); }
+
+    .upgrade-card:focus-visible,
+    .boost-button:focus-visible,
+    .legacy-button:focus-visible,
+    .reset-button:focus-visible {
+      outline: 2px solid var(--active-gem-light);
+      outline-offset: 2px;
+    }
+
+    .upgrade-card:disabled {
+      cursor: not-allowed;
+      opacity: .48;
+    }
+
+    .upgrade-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .upgrade-icon {
+      display: grid;
+      width: 35px;
+      height: 35px;
+      place-items: center;
+      border: 1px solid #39414b;
+      border-radius: 10px;
+      background: #20252c;
+      color: var(--active-gem-light);
+      font-size: 18px;
+      font-weight: 850;
+    }
+
+    .level-chip {
+      padding: 4px 7px;
+      border: 1px solid #343c46;
+      border-radius: 999px;
+      color: #aeb6c0;
+      font-size: 10px;
+      font-weight: 780;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+
+    .upgrade-name {
+      margin: 13px 0 3px;
+      font-size: 15px;
+      font-weight: 780;
+      letter-spacing: -.01em;
+    }
+
+    .upgrade-desc {
+      min-height: 37px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .upgrade-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 13px;
+    }
+
+    .effect {
+      color: #c5cbd3;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cost {
+      color: var(--green);
+      font-size: 14px;
+      font-weight: 820;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .upgrade-card.unaffordable .cost { color: #d69090; }
+
+    .boost-card {
+      grid-column: span 2;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+    }
+
+    .boost-button {
+      position: relative;
+      display: grid;
+      flex: 1;
+      min-height: 102px;
+      padding: 14px;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid #4a535f;
+      border-radius: 12px;
+      background:
+        radial-gradient(circle at 50% 125%, var(--active-gem-wash), transparent 55%),
+        #1c2127;
+      color: var(--text);
+      cursor: pointer;
+      touch-action: none;
+      transition: transform .1s ease, filter .1s ease, border-color .1s ease;
+    }
+
+    .boost-button::before {
+      content: "";
+      position: absolute;
+      inset: -45%;
+      background: conic-gradient(transparent 0 72%, var(--active-gem-wash) 82%, transparent 92%);
+      animation: spin 4s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .boost-button:active,
+    .boost-button.active {
+      border-color: var(--active-gem-light);
+      filter: brightness(1.2);
+      transform: scale(.985);
+    }
+
+    .boost-button.depleted { filter: saturate(.3) brightness(.72); }
+
+    .boost-copy {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+    }
+
+    .boost-copy strong {
+      display: block;
+      font-size: 15px;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+    }
+
+    .boost-copy span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .charge-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 11px;
+    }
+
+    .charge-label {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 760;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .charge-track {
+      flex: 1;
+      height: 6px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #0e1114;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.04);
+    }
+
+    .charge-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--active-gem), var(--active-gem-light));
+      transform-origin: left;
+      transition: transform .06s linear;
+    }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 13px;
+      padding: 0 2px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .reset-button {
+      padding: 5px 8px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .reset-button:hover { background: #1a1e24; color: var(--text); }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(20px, env(safe-area-inset-bottom));
+      z-index: 100;
+      padding: 9px 13px;
+      border: 1px solid #404955;
+      border-radius: 10px;
+      background: rgba(24,28,33,.95);
+      box-shadow: 0 14px 30px rgba(0,0,0,.28);
+      color: #e8ebef;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 12px);
+      transition: opacity .18s ease, transform .18s ease;
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 850px) {
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .stats { width: 100%; }
+      .controls { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 560px) {
+      .app { width: min(100% - 18px, 1120px); padding-top: 14px; }
+      .topbar { gap: 14px; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .stage { height: 275px; }
+      .factory-hint { display: none; }
+      .dropper { top: 40px; left: 2px; transform: scale(.82); transform-origin: bottom center; }
+      .belt-shell { top: 143px; right: 65px; left: 70px; height: 76px; }
+      .collector { top: 117px; right: -5px; transform: scale(.82); transform-origin: left center; }
+      .empty-gates { top: 102px; }
+      .gem-value { display: none; }
+      .gate { transform: translateX(-50%) scale(.82); transform-origin: center bottom; }
+      .gate-label { display: none; }
+      .legacy-panel { grid-template-columns: 1fr; gap: 13px; }
+      .legacy-heading { align-items: flex-start; flex-direction: column; gap: 2px; }
+      .legacy-button { width: 100%; }
+      .controls { grid-template-columns: 1fr; }
+      .boost-card { grid-column: span 1; }
+      .upgrade-card, .boost-card { min-height: 148px; }
+      .footer { align-items: flex-start; flex-direction: column; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand" aria-label="Bronze Belt">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div>Bronze Belt<small>Micro Tycoon</small></div>
+      </div>
+
+      <section class="stats" aria-label="Factory statistics">
+        <div class="stat">
+          <span class="stat-label">Cash</span>
+          <span class="stat-value cash-value" id="cash">$0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Source gem</span>
+          <span class="stat-value" id="tierStat">Bronze · $5</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Final gem</span>
+          <span class="stat-value" id="finalValue">$5</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Drop every</span>
+          <span class="stat-value" id="dropEvery">1.50s</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Collected</span>
+          <span class="stat-value" id="collected">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Legacy</span>
+          <span class="stat-value" id="legacyStat">+0%</span>
+        </div>
+      </section>
+    </header>
+
+    <section class="factory-panel" aria-label="Gem factory">
+      <div class="factory-head">
+        <div class="factory-title"><span class="live-dot"></span> Production Line</div>
+        <div class="factory-hint">Buy upgrades below · Hold Space to overclock</div>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="dropper" id="dropper" aria-hidden="true">
+          <div class="dropper-body" id="dropperBody" data-label="BRONZE"><span class="dropper-light"></span></div>
+          <div class="dropper-chute"></div>
+          <div class="dropper-nozzle"></div>
+        </div>
+        <div class="drop-preview" id="dropPreview" aria-hidden="true"></div>
+
+        <div class="empty-gates" id="emptyGates">Install value gates here</div>
+
+        <div class="belt-shell" aria-hidden="true">
+          <div class="belt-edge top"></div>
+          <div class="belt-surface" id="beltSurface">
+            <div id="gateLayer"></div>
+            <div id="gemLayer"></div>
+          </div>
+          <div class="belt-edge bottom"></div>
+          <span class="belt-support one"></span>
+          <span class="belt-support two"></span>
+          <span class="belt-support three"></span>
+        </div>
+
+        <div class="collector" id="collector" aria-hidden="true">
+          <div class="collector-mouth"></div>
+          <div class="collector-core"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="legacy-panel" aria-label="Legacy reset">
+      <div class="legacy-main">
+        <div class="legacy-heading">
+          <span class="legacy-kicker">Legacy Foundry</span>
+          <strong class="legacy-summary" id="legacySummary">Permanent earnings ×1.00</strong>
+        </div>
+        <div class="legacy-detail" id="legacyDetail">Earn $2.50K this run to unlock a permanent +5% bonus.</div>
+        <div class="legacy-progress" aria-hidden="true">
+          <div class="legacy-progress-fill" id="legacyProgressFill"></div>
+        </div>
+      </div>
+      <button class="legacy-button" id="legacyButton" type="button" disabled>
+        <strong id="legacyButtonLabel">Unlock at $2.50K</strong>
+        <span>Resets cash and upgrades</span>
+      </button>
+    </section>
+
+    <section class="controls" aria-label="Factory upgrades">
+      <button class="upgrade-card" id="dropUpgrade" type="button">
+        <span class="upgrade-top">
+          <span class="upgrade-icon" aria-hidden="true">↓</span>
+          <span class="level-chip" id="dropLevel">Level 1</span>
+        </span>
+        <span class="upgrade-name">Increase Drop Rate</span>
+        <span class="upgrade-desc" id="dropDesc">The dropper releases bronze gems more often.</span>
+        <span class="upgrade-bottom">
+          <span class="effect" id="dropEffect">1.50s → 1.37s</span>
+          <span class="cost" id="dropCost">$15</span>
+        </span>
+      </button>
+
+      <button class="upgrade-card" id="speedUpgrade" type="button">
+        <span class="upgrade-top">
+          <span class="upgrade-icon" aria-hidden="true">»</span>
+          <span class="level-chip" id="speedLevel">Level 1</span>
+        </span>
+        <span class="upgrade-name">Increase Belt Speed</span>
+        <span class="upgrade-desc">Move every gem toward the cash converter faster.</span>
+        <span class="upgrade-bottom">
+          <span class="effect" id="speedEffect">1.00× → 1.13×</span>
+          <span class="cost" id="speedCost">$22</span>
+        </span>
+      </button>
+
+      <button class="upgrade-card" id="tierUpgrade" type="button">
+        <span class="upgrade-top">
+          <span class="upgrade-icon" id="tierIcon" aria-hidden="true">◆</span>
+          <span class="level-chip" id="tierLevel">Bronze</span>
+        </span>
+        <span class="upgrade-name">Upgrade Gem Material</span>
+        <span class="upgrade-desc">Raise the base value of every newly dropped gem.</span>
+        <span class="upgrade-bottom">
+          <span class="effect" id="tierEffect">Bronze $5 → Silver $20</span>
+          <span class="cost" id="tierCost">$450</span>
+        </span>
+      </button>
+
+      <button class="upgrade-card" id="gateUpgrade" type="button">
+        <span class="upgrade-top">
+          <span class="upgrade-icon" aria-hidden="true">◇</span>
+          <span class="level-chip" id="gateLevel">0 / 6</span>
+        </span>
+        <span class="upgrade-name">Add Value Gate</span>
+        <span class="upgrade-desc" id="gateDesc">Each gate multiplies gems that pass through it by 1.70×.</span>
+        <span class="upgrade-bottom">
+          <span class="effect" id="gateEffect">$5 → $8.50</span>
+          <span class="cost" id="gateCost">$35</span>
+        </span>
+      </button>
+
+      <button class="upgrade-card" id="gatePowerUpgrade" type="button">
+        <span class="upgrade-top">
+          <span class="upgrade-icon" aria-hidden="true">×</span>
+          <span class="level-chip" id="gatePowerLevel">Level 1</span>
+        </span>
+        <span class="upgrade-name">Amplify Value Gates</span>
+        <span class="upgrade-desc">Improve the multiplier on every installed and future gate.</span>
+        <span class="upgrade-bottom">
+          <span class="effect" id="gatePowerEffect">1.70× → 1.85×</span>
+          <span class="cost" id="gatePowerCost">$160</span>
+        </span>
+      </button>
+
+      <button class="upgrade-card" id="boostUpgrade" type="button">
+        <span class="upgrade-top">
+          <span class="upgrade-icon" aria-hidden="true">+s</span>
+          <span class="level-chip" id="boostLevel">Level 1</span>
+        </span>
+        <span class="upgrade-name">Overclock Battery</span>
+        <span class="upgrade-desc">Increase how long the conveyor can stay overclocked.</span>
+        <span class="upgrade-bottom">
+          <span class="effect" id="boostEffect">1.35s → 1.80s</span>
+          <span class="cost" id="boostCost">$95</span>
+        </span>
+      </button>
+
+      <div class="boost-card">
+        <button class="boost-button" id="boostButton" type="button" aria-label="Hold or tap to overclock the conveyor">
+          <span class="boost-copy">
+            <strong>Overclock ×3</strong>
+            <span id="boostHint">Hold or tap · 1.35s capacity</span>
+          </span>
+        </button>
+        <div class="charge-row" aria-label="Overclock charge">
+          <span class="charge-label">Charge <span id="chargeSeconds">1.4s</span></span>
+          <div class="charge-track"><div class="charge-fill" id="chargeFill"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Auto-saves. Legacy bonuses survive factory resets. Keys: 1–6 upgrades · Space boost.</span>
+      <button class="reset-button" id="eraseButton" type="button">Erase all data</button>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const SAVE_KEY = "bronze-belt-tycoon-v1";
+      const GEM_TIERS = Object.freeze([
+        { name: "Bronze", value: 5, upgradeCost: 450, light: "#e3a06d", mid: "#bd7445", dark: "#724127", glow: "rgba(227, 160, 109, .70)", wash: "rgba(189, 116, 69, .12)", shadow: "rgba(72, 36, 18, .32)" },
+        { name: "Silver", value: 20, upgradeCost: 8500, light: "#f4f7fa", mid: "#aeb8c4", dark: "#5d6875", glow: "rgba(211, 222, 234, .72)", wash: "rgba(180, 195, 210, .12)", shadow: "rgba(45, 55, 67, .34)" },
+        { name: "Gold", value: 90, upgradeCost: 185000, light: "#ffe58a", mid: "#d9a927", dark: "#8a6113", glow: "rgba(255, 215, 92, .74)", wash: "rgba(217, 169, 39, .12)", shadow: "rgba(88, 56, 8, .34)" },
+        { name: "Diamond", value: 500, upgradeCost: null, light: "#ecfbff", mid: "#73d9f1", dark: "#3973b8", glow: "rgba(115, 217, 241, .76)", wash: "rgba(115, 217, 241, .12)", shadow: "rgba(31, 72, 118, .34)" }
+      ]);
+      const BASE_DROP_INTERVAL = 1.5;
+      const BASE_BELT_SPEED = 0.165; // belt lengths per second
+      const BASE_GATE_MULTIPLIER = 1.7;
+      const GATE_POWER_STEP = 0.15;
+      const BOOST_MULTIPLIER = 3;
+      const BOOST_BASE_CAPACITY = 1.35;
+      const BOOST_CAPACITY_STEP = 0.45;
+      const BOOST_RECHARGE = 0.58;
+      const MAX_DROP_LEVEL = 18;
+      const MAX_SPEED_LEVEL = 15;
+      const MAX_GATE_POWER_LEVEL = 9;
+      const MAX_BOOST_LEVEL = 10;
+      const LEGACY_REWARD_STEP = 5;
+      const LEGACY_BASE_EARNINGS = 2500;
+      const GATE_POSITIONS = [0.14, 0.285, 0.43, 0.57, 0.715, 0.86];
+
+      const $ = (id) => document.getElementById(id);
+      const ui = {
+        cash: $("cash"),
+        tierStat: $("tierStat"),
+        finalValue: $("finalValue"),
+        dropEvery: $("dropEvery"),
+        collected: $("collected"),
+        legacyStat: $("legacyStat"),
+        legacySummary: $("legacySummary"),
+        legacyDetail: $("legacyDetail"),
+        legacyProgressFill: $("legacyProgressFill"),
+        legacyButton: $("legacyButton"),
+        legacyButtonLabel: $("legacyButtonLabel"),
+        dropUpgrade: $("dropUpgrade"),
+        speedUpgrade: $("speedUpgrade"),
+        tierUpgrade: $("tierUpgrade"),
+        gateUpgrade: $("gateUpgrade"),
+        gatePowerUpgrade: $("gatePowerUpgrade"),
+        boostUpgrade: $("boostUpgrade"),
+        dropLevel: $("dropLevel"),
+        speedLevel: $("speedLevel"),
+        tierLevel: $("tierLevel"),
+        gateLevel: $("gateLevel"),
+        gatePowerLevel: $("gatePowerLevel"),
+        boostLevel: $("boostLevel"),
+        dropDesc: $("dropDesc"),
+        gateDesc: $("gateDesc"),
+        dropEffect: $("dropEffect"),
+        speedEffect: $("speedEffect"),
+        tierEffect: $("tierEffect"),
+        gateEffect: $("gateEffect"),
+        gatePowerEffect: $("gatePowerEffect"),
+        boostEffect: $("boostEffect"),
+        dropCost: $("dropCost"),
+        speedCost: $("speedCost"),
+        tierCost: $("tierCost"),
+        gateCost: $("gateCost"),
+        gatePowerCost: $("gatePowerCost"),
+        boostCost: $("boostCost"),
+        tierIcon: $("tierIcon"),
+        beltSurface: $("beltSurface"),
+        gateLayer: $("gateLayer"),
+        gemLayer: $("gemLayer"),
+        emptyGates: $("emptyGates"),
+        dropper: $("dropper"),
+        dropperBody: $("dropperBody"),
+        dropPreview: $("dropPreview"),
+        collector: $("collector"),
+        boostButton: $("boostButton"),
+        boostHint: $("boostHint"),
+        chargeSeconds: $("chargeSeconds"),
+        chargeFill: $("chargeFill"),
+        eraseButton: $("eraseButton"),
+        stage: $("stage"),
+        toast: $("toast")
+      };
+
+      const state = {
+        cash: 0,
+        dropLevel: 1,
+        speedLevel: 1,
+        tier: 0,
+        gates: 0,
+        gatePowerLevel: 1,
+        boostLevel: 1,
+        collected: 0,
+        runEarnings: 0,
+        legacyBonus: 0,
+        legacyResets: 0,
+        spawnTimer: 0.35,
+        boostCharge: BOOST_BASE_CAPACITY,
+        boostHeld: false,
+        boostPulseUntil: 0,
+        gems: [],
+        beltOffset: 0,
+        lastTime: performance.now(),
+        lastUiUpdate: 0,
+        lastSave: 0
+      };
+
+      let gemId = 0;
+      let toastTimer = 0;
+
+      function dropInterval(level = state.dropLevel) {
+        return Math.max(0.28, BASE_DROP_INTERVAL * Math.pow(0.91, level - 1));
+      }
+
+      function beltSpeed(level = state.speedLevel) {
+        return Math.min(0.92, BASE_BELT_SPEED * Math.pow(1.13, level - 1));
+      }
+
+      function currentTier(tierIndex = state.tier) {
+        return GEM_TIERS[Math.min(GEM_TIERS.length - 1, Math.max(0, tierIndex))];
+      }
+
+      function gateMultiplier(level = state.gatePowerLevel) {
+        return BASE_GATE_MULTIPLIER + GATE_POWER_STEP * (level - 1);
+      }
+
+      function boostCapacity(level = state.boostLevel) {
+        return BOOST_BASE_CAPACITY + BOOST_CAPACITY_STEP * (level - 1);
+      }
+
+      function legacyMultiplier(bonus = state.legacyBonus) {
+        return 1 + Math.max(0, bonus) / 100;
+      }
+
+      function legacyStep(earnings = state.runEarnings) {
+        return Math.floor(Math.sqrt(Math.max(0, earnings) / LEGACY_BASE_EARNINGS) + 1e-9);
+      }
+
+      function legacyGain(earnings = state.runEarnings) {
+        return legacyStep(earnings) * LEGACY_REWARD_STEP;
+      }
+
+      function legacyMilestone(step) {
+        return LEGACY_BASE_EARNINGS * step * step;
+      }
+
+      function finalGemValue(gates = state.gates, tierIndex = state.tier, gateLevel = state.gatePowerLevel) {
+        return currentTier(tierIndex).value * Math.pow(gateMultiplier(gateLevel), gates) * legacyMultiplier();
+      }
+
+      function dropUpgradeCost(level = state.dropLevel) {
+        return Math.round(15 * Math.pow(1.62, level - 1));
+      }
+
+      function speedUpgradeCost(level = state.speedLevel) {
+        return Math.round(22 * Math.pow(1.68, level - 1));
+      }
+
+      function tierUpgradeCost(tierIndex = state.tier) {
+        return currentTier(tierIndex).upgradeCost ?? Infinity;
+      }
+
+      function gateUpgradeCost(gates = state.gates) {
+        return Math.round(35 * Math.pow(2.02, gates));
+      }
+
+      function gatePowerUpgradeCost(level = state.gatePowerLevel) {
+        return Math.round(160 * Math.pow(1.95, level - 1));
+      }
+
+      function boostUpgradeCost(level = state.boostLevel) {
+        return Math.round(95 * Math.pow(1.82, level - 1));
+      }
+
+      function compactNumber(value) {
+        if (value < 1000) {
+          const decimals = value < 100 && Math.abs(value - Math.round(value)) > 0.005 ? 2 : 0;
+          return value.toLocaleString(undefined, { maximumFractionDigits: decimals, minimumFractionDigits: decimals });
+        }
+        const units = ["K", "M", "B", "T", "Qa", "Qi"];
+        let n = value;
+        let i = -1;
+        while (n >= 1000 && i < units.length - 1) {
+          n /= 1000;
+          i += 1;
+        }
+        return `${n.toFixed(n >= 100 ? 0 : n >= 10 ? 1 : 2).replace(/\.0+$/, "")}${units[i]}`;
+      }
+
+      function money(value) {
+        return `$${compactNumber(Math.max(0, value))}`;
+      }
+
+      function exactMoney(value) {
+        const decimals = Math.abs(value - Math.round(value)) > 0.005 ? 2 : 0;
+        return `$${value.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+      }
+
+      function showToast(message) {
+        ui.toast.textContent = message;
+        ui.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => ui.toast.classList.remove("show"), 1200);
+      }
+
+      function pulse(element, className = "pulse") {
+        element.classList.remove(className);
+        void element.offsetWidth;
+        element.classList.add(className);
+        setTimeout(() => element.classList.remove(className), 360);
+      }
+
+      function applyTierTheme() {
+        const tier = currentTier();
+        const root = document.documentElement.style;
+        root.setProperty("--active-gem-light", tier.light);
+        root.setProperty("--active-gem", tier.mid);
+        root.setProperty("--active-gem-dark", tier.dark);
+        root.setProperty("--active-gem-glow", tier.glow);
+        root.setProperty("--active-gem-wash", tier.wash);
+        ui.dropperBody.dataset.label = tier.name.toUpperCase();
+      }
+
+      function createGemElement(value, tierIndex) {
+        const tier = currentTier(tierIndex);
+        const el = document.createElement("div");
+        el.className = "gem";
+        el.dataset.tier = tier.name.toLowerCase();
+        el.style.setProperty("--gem-light", tier.light);
+        el.style.setProperty("--gem", tier.mid);
+        el.style.setProperty("--gem-dark", tier.dark);
+        el.style.setProperty("--gem-shadow", tier.shadow);
+        el.innerHTML = `<span class="gem-shape"></span><span class="gem-value">${exactMoney(value)}</span>`;
+        ui.gemLayer.appendChild(el);
+        return el;
+      }
+
+      function spawnGem() {
+        const tierIndex = state.tier;
+        const value = currentTier(tierIndex).value * legacyMultiplier();
+        const el = createGemElement(value, tierIndex);
+        state.gems.push({
+          id: ++gemId,
+          p: 0.005,
+          value,
+          tier: tierIndex,
+          nextGate: 0,
+          rotation: -7 + Math.random() * 14,
+          el,
+          valueEl: el.querySelector(".gem-value")
+        });
+
+        pulse(ui.dropper);
+        ui.dropPreview.classList.remove("fall");
+        void ui.dropPreview.offsetWidth;
+        ui.dropPreview.classList.add("fall");
+      }
+
+      function renderGates() {
+        ui.gateLayer.replaceChildren();
+        const multiplier = gateMultiplier();
+        for (let i = 0; i < state.gates; i += 1) {
+          const gate = document.createElement("div");
+          gate.className = "gate";
+          gate.style.left = `${GATE_POSITIONS[i] * 100}%`;
+          gate.dataset.index = String(i);
+          gate.innerHTML = `<span class="gate-label">×${multiplier.toFixed(2)}</span><span class="gate-cap"></span><span class="gate-beam"></span>`;
+          ui.gateLayer.appendChild(gate);
+        }
+        ui.emptyGates.style.opacity = state.gates ? "0" : "1";
+      }
+
+      function flashGate(index) {
+        const gate = ui.gateLayer.querySelector(`[data-index="${index}"]`);
+        if (!gate) return;
+        gate.classList.remove("flash");
+        void gate.offsetWidth;
+        gate.classList.add("flash");
+        setTimeout(() => gate.classList.remove("flash"), 360);
+      }
+
+      function cashFloat(value) {
+        const el = document.createElement("div");
+        el.className = "float-cash";
+        el.textContent = `+${exactMoney(value)}`;
+        ui.stage.appendChild(el);
+        setTimeout(() => el.remove(), 850);
+      }
+
+      function collectGem(gem) {
+        state.cash += gem.value;
+        state.runEarnings += gem.value;
+        state.collected += 1;
+        gem.el.remove();
+        pulse(ui.collector);
+        cashFloat(gem.value);
+        updateUi(true);
+      }
+
+      function addGate() {
+        const index = state.gates;
+        state.gates += 1;
+        renderGates();
+
+        // Gems already beyond a newly installed gate continue forward without retroactive value.
+        const newPos = GATE_POSITIONS[index];
+        for (const gem of state.gems) {
+          if (gem.p >= newPos && gem.nextGate <= index) gem.nextGate = index + 1;
+        }
+      }
+
+      function buy(kind) {
+        let cost = 0;
+        let name = "";
+
+        if (kind === "drop") {
+          if (state.dropLevel >= MAX_DROP_LEVEL) return;
+          cost = dropUpgradeCost();
+          if (state.cash + 1e-8 < cost) return;
+          state.cash -= cost;
+          state.dropLevel += 1;
+          name = "Drop rate upgraded";
+        } else if (kind === "speed") {
+          if (state.speedLevel >= MAX_SPEED_LEVEL) return;
+          cost = speedUpgradeCost();
+          if (state.cash + 1e-8 < cost) return;
+          state.cash -= cost;
+          state.speedLevel += 1;
+          name = "Conveyor upgraded";
+        } else if (kind === "tier") {
+          if (state.tier >= GEM_TIERS.length - 1) return;
+          cost = tierUpgradeCost();
+          if (state.cash + 1e-8 < cost) return;
+          state.cash -= cost;
+          state.tier += 1;
+          applyTierTheme();
+          name = `${currentTier().name} gems unlocked`;
+        } else if (kind === "gate") {
+          if (state.gates >= GATE_POSITIONS.length) return;
+          cost = gateUpgradeCost();
+          if (state.cash + 1e-8 < cost) return;
+          state.cash -= cost;
+          addGate();
+          name = "Value gate installed";
+        } else if (kind === "gatePower") {
+          if (state.gatePowerLevel >= MAX_GATE_POWER_LEVEL) return;
+          cost = gatePowerUpgradeCost();
+          if (state.cash + 1e-8 < cost) return;
+          state.cash -= cost;
+          state.gatePowerLevel += 1;
+          renderGates();
+          name = "Gate multiplier amplified";
+        } else if (kind === "boost") {
+          if (state.boostLevel >= MAX_BOOST_LEVEL) return;
+          cost = boostUpgradeCost();
+          if (state.cash + 1e-8 < cost) return;
+          const previousCapacity = boostCapacity();
+          state.cash -= cost;
+          state.boostLevel += 1;
+          state.boostCharge += boostCapacity() - previousCapacity;
+          name = "Overclock battery expanded";
+        }
+
+        showToast(name);
+        updateUi(true);
+        saveGame();
+      }
+
+      function setButtonState(button, affordable, maxed) {
+        button.disabled = maxed || !affordable;
+        button.classList.toggle("unaffordable", !maxed && !affordable);
+      }
+
+      function updateUi(force = false) {
+        const now = performance.now();
+        if (!force && now - state.lastUiUpdate < 100) return;
+        state.lastUiUpdate = now;
+
+        const tier = currentTier();
+        const nextTier = currentTier(state.tier + 1);
+        const dropMaxed = state.dropLevel >= MAX_DROP_LEVEL;
+        const speedMaxed = state.speedLevel >= MAX_SPEED_LEVEL;
+        const tierMaxed = state.tier >= GEM_TIERS.length - 1;
+        const gateMaxed = state.gates >= GATE_POSITIONS.length;
+        const gatePowerMaxed = state.gatePowerLevel >= MAX_GATE_POWER_LEVEL;
+        const boostMaxed = state.boostLevel >= MAX_BOOST_LEVEL;
+        const dCost = dropUpgradeCost();
+        const sCost = speedUpgradeCost();
+        const tCost = tierUpgradeCost();
+        const gCost = gateUpgradeCost();
+        const gpCost = gatePowerUpgradeCost();
+        const bCost = boostUpgradeCost();
+        const capacity = boostCapacity();
+
+        ui.cash.textContent = money(state.cash);
+        ui.cash.title = exactMoney(state.cash);
+        ui.tierStat.textContent = `${tier.name} · ${exactMoney(tier.value)}`;
+        ui.finalValue.textContent = exactMoney(finalGemValue());
+        ui.dropEvery.textContent = `${dropInterval().toFixed(2)}s`;
+        ui.collected.textContent = compactNumber(state.collected);
+        ui.legacyStat.textContent = `+${compactNumber(state.legacyBonus)}%`;
+        ui.legacyStat.title = `${legacyMultiplier().toFixed(2)}× permanent earnings`;
+
+        const earnedLegacy = legacyGain();
+        const earnedStep = legacyStep();
+        const nextStep = earnedStep + 1;
+        const previousMilestone = legacyMilestone(earnedStep);
+        const nextMilestone = legacyMilestone(nextStep);
+        const legacyProgress = Math.max(0, Math.min(1, (state.runEarnings - previousMilestone) / Math.max(1, nextMilestone - previousMilestone)));
+        const resetWord = state.legacyResets === 1 ? "legacy" : "legacies";
+        ui.legacySummary.textContent = `Permanent earnings ×${legacyMultiplier().toFixed(2)} · ${state.legacyResets} ${resetWord}`;
+        ui.legacyDetail.textContent = earnedLegacy > 0
+          ? `Run earnings ${money(state.runEarnings)} · reset now for +${earnedLegacy}%. Next reset reward +${earnedLegacy + LEGACY_REWARD_STEP}% at ${money(nextMilestone)}.`
+          : `Run earnings ${money(state.runEarnings)} · first reset reward +${LEGACY_REWARD_STEP}% at ${money(nextMilestone)}.`;
+        ui.legacyButtonLabel.textContent = earnedLegacy > 0
+          ? `Reset for +${earnedLegacy}%`
+          : `Unlock at ${money(nextMilestone)}`;
+        ui.legacyButton.disabled = earnedLegacy <= 0;
+        ui.legacyProgressFill.style.transform = `scaleX(${legacyProgress})`;
+
+        ui.dropLevel.textContent = dropMaxed ? "Max" : `Level ${state.dropLevel}`;
+        ui.speedLevel.textContent = speedMaxed ? "Max" : `Level ${state.speedLevel}`;
+        ui.tierLevel.textContent = tierMaxed ? "Max" : tier.name;
+        ui.gateLevel.textContent = `${state.gates} / ${GATE_POSITIONS.length}`;
+        ui.gatePowerLevel.textContent = gatePowerMaxed ? "Max" : `Level ${state.gatePowerLevel}`;
+        ui.boostLevel.textContent = boostMaxed ? "Max" : `Level ${state.boostLevel}`;
+
+        ui.dropDesc.textContent = `The dropper releases ${tier.name.toLowerCase()} gems more often.`;
+        ui.gateDesc.textContent = `Each gate currently multiplies a passing gem by ${gateMultiplier().toFixed(2)}×.`;
+        ui.tierIcon.style.color = tier.light;
+
+        ui.dropEffect.textContent = dropMaxed
+          ? `${dropInterval().toFixed(2)}s minimum`
+          : `${dropInterval().toFixed(2)}s → ${dropInterval(state.dropLevel + 1).toFixed(2)}s`;
+        ui.speedEffect.textContent = speedMaxed
+          ? `${(beltSpeed() / BASE_BELT_SPEED).toFixed(2)}× maximum`
+          : `${(beltSpeed() / BASE_BELT_SPEED).toFixed(2)}× → ${(beltSpeed(state.speedLevel + 1) / BASE_BELT_SPEED).toFixed(2)}×`;
+        ui.tierEffect.textContent = tierMaxed
+          ? `${tier.name} base ${exactMoney(tier.value)}`
+          : `${tier.name} ${exactMoney(tier.value)} → ${nextTier.name} ${exactMoney(nextTier.value)}`;
+        ui.gateEffect.textContent = gateMaxed
+          ? `${exactMoney(finalGemValue())} final value`
+          : `${exactMoney(finalGemValue())} → ${exactMoney(finalGemValue(state.gates + 1))}`;
+        ui.gatePowerEffect.textContent = gatePowerMaxed
+          ? `${gateMultiplier().toFixed(2)}× maximum`
+          : `${gateMultiplier().toFixed(2)}× → ${gateMultiplier(state.gatePowerLevel + 1).toFixed(2)}×`;
+        ui.boostEffect.textContent = boostMaxed
+          ? `${capacity.toFixed(2)}s maximum`
+          : `${capacity.toFixed(2)}s → ${boostCapacity(state.boostLevel + 1).toFixed(2)}s`;
+
+        ui.dropCost.textContent = dropMaxed ? "MAX" : money(dCost);
+        ui.speedCost.textContent = speedMaxed ? "MAX" : money(sCost);
+        ui.tierCost.textContent = tierMaxed ? "MAX" : money(tCost);
+        ui.gateCost.textContent = gateMaxed ? "MAX" : money(gCost);
+        ui.gatePowerCost.textContent = gatePowerMaxed ? "MAX" : money(gpCost);
+        ui.boostCost.textContent = boostMaxed ? "MAX" : money(bCost);
+        ui.boostHint.textContent = `Hold or tap · ${capacity.toFixed(2)}s capacity`;
+        ui.chargeSeconds.textContent = `${state.boostCharge.toFixed(1)}s`;
+
+        setButtonState(ui.dropUpgrade, state.cash >= dCost, dropMaxed);
+        setButtonState(ui.speedUpgrade, state.cash >= sCost, speedMaxed);
+        setButtonState(ui.tierUpgrade, state.cash >= tCost, tierMaxed);
+        setButtonState(ui.gateUpgrade, state.cash >= gCost, gateMaxed);
+        setButtonState(ui.gatePowerUpgrade, state.cash >= gpCost, gatePowerMaxed);
+        setButtonState(ui.boostUpgrade, state.cash >= bCost, boostMaxed);
+      }
+
+      function requestedBoost(now) {
+        return state.boostHeld || now < state.boostPulseUntil;
+      }
+
+      function updateBoost(dt, now) {
+        const requested = requestedBoost(now);
+        const active = requested && state.boostCharge > 0.005;
+        const capacity = boostCapacity();
+
+        if (active) {
+          state.boostCharge = Math.max(0, state.boostCharge - dt);
+        } else if (!requested) {
+          state.boostCharge = Math.min(capacity, state.boostCharge + dt * BOOST_RECHARGE);
+        }
+
+        ui.boostButton.classList.toggle("active", active);
+        ui.boostButton.classList.toggle("depleted", requested && state.boostCharge <= 0.005);
+        ui.chargeFill.style.transform = `scaleX(${state.boostCharge / capacity})`;
+        return active;
+      }
+
+      function updateGems(dt, activeBoost) {
+        const speed = beltSpeed() * (activeBoost ? BOOST_MULTIPLIER : 1);
+        const multiplier = gateMultiplier();
+        const remaining = [];
+
+        for (const gem of state.gems) {
+          const previous = gem.p;
+          gem.p += speed * dt;
+
+          while (gem.nextGate < state.gates && gem.p >= GATE_POSITIONS[gem.nextGate]) {
+            if (previous < GATE_POSITIONS[gem.nextGate]) {
+              gem.value *= multiplier;
+              gem.valueEl.textContent = exactMoney(gem.value);
+              flashGate(gem.nextGate);
+            }
+            gem.nextGate += 1;
+          }
+
+          if (gem.p >= 1.025) {
+            collectGem(gem);
+            continue;
+          }
+
+          gem.el.style.left = `${gem.p * 100}%`;
+          gem.el.style.transform = `translate(-50%, -50%) rotate(${gem.rotation + gem.p * 55}deg)`;
+          gem.el.classList.toggle("boosted", activeBoost);
+          remaining.push(gem);
+        }
+
+        state.gems = remaining;
+      }
+
+      function updateSpawning(dt) {
+        state.spawnTimer -= dt;
+        let guard = 0;
+        while (state.spawnTimer <= 0 && guard < 4) {
+          spawnGem();
+          state.spawnTimer += dropInterval();
+          guard += 1;
+        }
+      }
+
+      function animate(now) {
+        const dt = Math.min(0.05, Math.max(0, (now - state.lastTime) / 1000));
+        state.lastTime = now;
+
+        const activeBoost = updateBoost(dt, now);
+        updateSpawning(dt);
+        updateGems(dt, activeBoost);
+
+        const visualSpeed = (beltSpeed() / BASE_BELT_SPEED) * (activeBoost ? BOOST_MULTIPLIER : 1);
+        state.beltOffset = (state.beltOffset + dt * 58 * visualSpeed) % 52;
+        ui.beltSurface.style.backgroundPositionX = `${state.beltOffset}px, 0px`;
+
+        updateUi();
+
+        if (now - state.lastSave > 5000) {
+          state.lastSave = now;
+          saveGame();
+        }
+        requestAnimationFrame(animate);
+      }
+
+      function saveGame() {
+        const payload = {
+          cash: state.cash,
+          dropLevel: state.dropLevel,
+          speedLevel: state.speedLevel,
+          tier: state.tier,
+          gates: state.gates,
+          gatePowerLevel: state.gatePowerLevel,
+          boostLevel: state.boostLevel,
+          collected: state.collected,
+          runEarnings: state.runEarnings,
+          legacyBonus: state.legacyBonus,
+          legacyResets: state.legacyResets
+        };
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+        } catch (_) {
+          // The game remains fully playable when storage is unavailable.
+        }
+      }
+
+      function estimateCurrentRunEarnings() {
+        let spent = 0;
+        for (let level = 1; level < state.dropLevel; level += 1) spent += dropUpgradeCost(level);
+        for (let level = 1; level < state.speedLevel; level += 1) spent += speedUpgradeCost(level);
+        for (let tier = 0; tier < state.tier; tier += 1) spent += GEM_TIERS[tier].upgradeCost || 0;
+        for (let gates = 0; gates < state.gates; gates += 1) spent += gateUpgradeCost(gates);
+        for (let level = 1; level < state.gatePowerLevel; level += 1) spent += gatePowerUpgradeCost(level);
+        for (let level = 1; level < state.boostLevel; level += 1) spent += boostUpgradeCost(level);
+        return state.cash + spent;
+      }
+
+      function loadGame() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          state.cash = Number.isFinite(saved.cash) ? Math.max(0, saved.cash) : 0;
+          state.dropLevel = Number.isInteger(saved.dropLevel) ? Math.min(MAX_DROP_LEVEL, Math.max(1, saved.dropLevel)) : 1;
+          state.speedLevel = Number.isInteger(saved.speedLevel) ? Math.min(MAX_SPEED_LEVEL, Math.max(1, saved.speedLevel)) : 1;
+          state.tier = Number.isInteger(saved.tier) ? Math.min(GEM_TIERS.length - 1, Math.max(0, saved.tier)) : 0;
+          state.gates = Number.isInteger(saved.gates) ? Math.min(GATE_POSITIONS.length, Math.max(0, saved.gates)) : 0;
+          state.gatePowerLevel = Number.isInteger(saved.gatePowerLevel) ? Math.min(MAX_GATE_POWER_LEVEL, Math.max(1, saved.gatePowerLevel)) : 1;
+          state.boostLevel = Number.isInteger(saved.boostLevel) ? Math.min(MAX_BOOST_LEVEL, Math.max(1, saved.boostLevel)) : 1;
+          state.collected = Number.isFinite(saved.collected) ? Math.max(0, Math.floor(saved.collected)) : 0;
+          state.legacyBonus = Number.isFinite(saved.legacyBonus) ? Math.max(0, Math.floor(saved.legacyBonus)) : 0;
+          state.legacyResets = Number.isFinite(saved.legacyResets) ? Math.max(0, Math.floor(saved.legacyResets)) : 0;
+          const reconstructedEarnings = estimateCurrentRunEarnings();
+          state.runEarnings = Number.isFinite(saved.runEarnings)
+            ? Math.max(reconstructedEarnings, saved.runEarnings)
+            : reconstructedEarnings;
+          state.boostCharge = boostCapacity();
+        } catch (_) {
+          try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+        }
+      }
+
+      function clearFactoryRun() {
+        for (const gem of state.gems) gem.el.remove();
+        state.cash = 0;
+        state.dropLevel = 1;
+        state.speedLevel = 1;
+        state.tier = 0;
+        state.gates = 0;
+        state.gatePowerLevel = 1;
+        state.boostLevel = 1;
+        state.collected = 0;
+        state.runEarnings = 0;
+        state.spawnTimer = 0.35;
+        state.boostCharge = boostCapacity();
+        state.boostHeld = false;
+        state.boostPulseUntil = 0;
+        state.gems = [];
+        applyTierTheme();
+        renderGates();
+      }
+
+      function resetForLegacy() {
+        const gain = legacyGain();
+        if (gain <= 0) {
+          showToast(`Earn ${money(legacyMilestone(1))} this run first`);
+          return;
+        }
+
+        const newTotal = state.legacyBonus + gain;
+        const confirmed = window.confirm(
+          `Reset this factory for a permanent +${gain}% earnings bonus?\n\n` +
+          `Cash, gems, and normal upgrades will reset.\n` +
+          `Legacy bonus: +${state.legacyBonus}% → +${newTotal}%`
+        );
+        if (!confirmed) return;
+
+        state.legacyBonus = newTotal;
+        state.legacyResets += 1;
+        clearFactoryRun();
+        updateUi(true);
+        saveGame();
+        showToast(`Legacy secured · permanent +${gain}%`);
+      }
+
+      function eraseGame() {
+        const confirmed = window.confirm(
+          "Erase all progress, including every permanent Legacy bonus? This cannot be undone."
+        );
+        if (!confirmed) return;
+
+        try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+        state.legacyBonus = 0;
+        state.legacyResets = 0;
+        clearFactoryRun();
+        updateUi(true);
+        saveGame();
+        showToast("All save data erased");
+      }
+
+      function beginBoost(event) {
+        if (event) event.preventDefault();
+        const now = performance.now();
+        state.boostHeld = true;
+        state.boostPulseUntil = Math.min(now + 800, Math.max(now, state.boostPulseUntil) + 260);
+        if (event && "pointerId" in event) {
+          try { ui.boostButton.setPointerCapture(event.pointerId); } catch (_) {}
+        }
+      }
+
+      function endBoost(event) {
+        if (event) event.preventDefault();
+        state.boostHeld = false;
+      }
+
+      ui.dropUpgrade.addEventListener("click", () => buy("drop"));
+      ui.speedUpgrade.addEventListener("click", () => buy("speed"));
+      ui.tierUpgrade.addEventListener("click", () => buy("tier"));
+      ui.gateUpgrade.addEventListener("click", () => buy("gate"));
+      ui.gatePowerUpgrade.addEventListener("click", () => buy("gatePower"));
+      ui.boostUpgrade.addEventListener("click", () => buy("boost"));
+      ui.legacyButton.addEventListener("click", resetForLegacy);
+      ui.eraseButton.addEventListener("click", eraseGame);
+
+      ui.boostButton.addEventListener("pointerdown", beginBoost);
+      ui.boostButton.addEventListener("pointerup", endBoost);
+      ui.boostButton.addEventListener("pointercancel", endBoost);
+      ui.boostButton.addEventListener("lostpointercapture", endBoost);
+      ui.boostButton.addEventListener("contextmenu", (event) => event.preventDefault());
+
+      window.addEventListener("keydown", (event) => {
+        if (event.repeat && event.code !== "Space") return;
+        if (event.code === "Digit1") buy("drop");
+        if (event.code === "Digit2") buy("speed");
+        if (event.code === "Digit3") buy("tier");
+        if (event.code === "Digit4") buy("gate");
+        if (event.code === "Digit5") buy("gatePower");
+        if (event.code === "Digit6") buy("boost");
+        if (event.code === "Space") beginBoost(event);
+      });
+
+      window.addEventListener("keyup", (event) => {
+        if (event.code === "Space") endBoost(event);
+      });
+
+      window.addEventListener("blur", () => { state.boostHeld = false; });
+      window.addEventListener("beforeunload", saveGame);
+      document.addEventListener("visibilitychange", () => {
+        state.lastTime = performance.now();
+        if (document.hidden) saveGame();
+      });
+
+      loadGame();
+      applyTierTheme();
+      renderGates();
+      updateUi(true);
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>

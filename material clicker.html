@@ -1,0 +1,5328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1f5b43">
+  <title>Tree Cutting Simulator: Frontier</title>
+  <style>
+    :root {
+      --forest-950: #123a2b;
+      --forest-900: #174732;
+      --forest-800: #1d5a42;
+      --forest-700: #2a6f52;
+      --forest-600: #378263;
+      --forest-500: #4b9674;
+      --forest-200: #c9dfd1;
+      --forest-100: #e4f0e9;
+      --forest-50: #f1f7f3;
+      --wood-900: #56351f;
+      --wood-800: #654228;
+      --wood-700: #7d5231;
+      --wood-600: #95643d;
+      --wood-400: #c58c5d;
+      --wood-200: #dfc4aa;
+      --wood-100: #f3e7dc;
+      --stone-700: #68736d;
+      --stone-500: #89958f;
+      --stone-100: #edf0ee;
+      --gold-700: #9a6915;
+      --gold-600: #c68b1b;
+      --gold-400: #e5b84c;
+      --gold-100: #fff1c9;
+      --iron-700: #53606a;
+      --iron-100: #e8edf0;
+      --diamond-700: #4d7182;
+      --diamond-100: #e3f2f6;
+      --food-700: #8a6d22;
+      --food-100: #f8efcf;
+      --ink-950: #17211b;
+      --ink-900: #1e2923;
+      --ink-700: #47554d;
+      --ink-600: #5b6961;
+      --ink-500: #708078;
+      --ink-400: #929e97;
+      --line: #dce4df;
+      --line-strong: #cbd7d0;
+      --surface: #ffffff;
+      --surface-soft: #f8faf8;
+      --background: #f3f6f3;
+      --danger: #a6403b;
+      --danger-soft: #fce9e7;
+      --shadow: 0 16px 40px rgba(31, 73, 54, 0.09);
+      --shadow-soft: 0 8px 24px rgba(31, 73, 54, 0.07);
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 13px;
+      --site-accent: var(--forest-700);
+      --site-soft: var(--forest-100);
+      --particle-color: var(--wood-400);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      color-scheme: light;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink-900);
+      background:
+        radial-gradient(circle at 7% 0%, rgba(54, 130, 99, 0.1), transparent 28rem),
+        radial-gradient(circle at 100% 100%, rgba(197, 140, 93, 0.1), transparent 32rem),
+        var(--background);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 3px solid rgba(54, 130, 99, 0.3);
+      outline-offset: 3px;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+    }
+
+    svg {
+      display: block;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    .app-shell {
+      width: min(1560px, calc(100% - 30px));
+      margin: 0 auto;
+      padding: 24px 0 22px;
+    }
+
+    .site-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 58px;
+      height: 58px;
+      flex: 0 0 auto;
+      place-items: center;
+      color: white;
+      background: var(--forest-800);
+      border-radius: 18px;
+      box-shadow: 0 10px 24px rgba(29, 90, 66, 0.2);
+    }
+
+    .brand-mark svg {
+      width: 36px;
+      height: 36px;
+    }
+
+    .eyebrow,
+    .panel-kicker {
+      margin: 0 0 3px;
+      color: var(--forest-700);
+      font-size: 0.7rem;
+      font-weight: 850;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin-bottom: 3px;
+      font-size: clamp(1.65rem, 3vw, 2.35rem);
+      line-height: 1.08;
+      letter-spacing: -0.04em;
+    }
+
+    .brand-copy {
+      margin: 0;
+      color: var(--ink-500);
+      font-size: 0.9rem;
+    }
+
+    .header-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(106px, auto));
+      gap: 8px;
+    }
+
+    .header-metric {
+      min-width: 0;
+      padding: 9px 12px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow-soft);
+      backdrop-filter: blur(10px);
+    }
+
+    .header-metric span {
+      display: block;
+      margin-bottom: 1px;
+      color: var(--ink-500);
+      font-size: 0.62rem;
+      font-weight: 850;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .header-metric strong {
+      display: block;
+      overflow: hidden;
+      color: var(--ink-900);
+      font-size: 0.96rem;
+      font-variant-numeric: tabular-nums;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .header-metric.gold strong {
+      color: var(--gold-700);
+    }
+
+    .header-metric.renown strong {
+      color: var(--forest-700);
+    }
+
+    .game-grid {
+      display: grid;
+      grid-template-columns: minmax(350px, 1.02fr) minmax(410px, 1.16fr) minmax(350px, 0.96fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      min-width: 0;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid rgba(220, 228, 223, 0.96);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-inner {
+      padding: 18px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      margin-bottom: 0;
+      font-size: 1.15rem;
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+    }
+
+    .section-chip {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 9px;
+      color: var(--forest-700);
+      background: var(--forest-50);
+      border: 1px solid var(--forest-100);
+      border-radius: 999px;
+      font-size: 0.67rem;
+      font-weight: 850;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .section-chip::before {
+      width: 7px;
+      height: 7px;
+      content: "";
+      background: #43a976;
+      border-radius: 50%;
+    }
+
+    /* Frontier */
+
+    .site-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .site-tab {
+      position: relative;
+      display: grid;
+      min-width: 0;
+      min-height: 67px;
+      gap: 5px;
+      place-items: center;
+      padding: 8px 5px;
+      color: var(--ink-700);
+      cursor: pointer;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      transition: transform 140ms ease, border-color 140ms ease, background 140ms ease, box-shadow 140ms ease, opacity 140ms ease;
+    }
+
+    .site-tab:hover:not(:disabled) {
+      border-color: var(--line-strong);
+      box-shadow: 0 7px 16px rgba(31, 73, 54, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .site-tab.active {
+      color: var(--forest-800);
+      background: var(--forest-50);
+      border-color: #acd0bb;
+      box-shadow: inset 0 0 0 1px rgba(54, 130, 99, 0.08);
+    }
+
+    .site-tab.locked {
+      color: var(--ink-500);
+      background: #f5f7f5;
+    }
+
+    .site-tab.locked:not(:disabled) {
+      color: var(--gold-700);
+      background: #fffaf0;
+      border-color: #ead8ac;
+    }
+
+    .site-tab:disabled {
+      opacity: 0.58;
+    }
+
+    .site-tab-icon {
+      display: grid;
+      width: 24px;
+      height: 24px;
+      place-items: center;
+    }
+
+    .site-tab-icon svg {
+      width: 23px;
+      height: 23px;
+    }
+
+    .site-tab strong,
+    .site-tab small {
+      display: block;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .site-tab strong {
+      font-size: 0.66rem;
+      line-height: 1.05;
+    }
+
+    .site-tab small {
+      color: var(--ink-500);
+      font-size: 0.54rem;
+      font-weight: 750;
+    }
+
+    .resource-stage {
+      position: relative;
+      min-height: 398px;
+      overflow: hidden;
+      background: linear-gradient(to bottom, #edf6f1 0 64%, #deeadf 64% 100%);
+      border: 1px solid #dce9e1;
+      border-radius: 20px;
+      isolation: isolate;
+      transition: background 240ms ease, border-color 240ms ease;
+    }
+
+    .resource-stage::before,
+    .resource-stage::after {
+      position: absolute;
+      right: -10%;
+      bottom: 21%;
+      width: 76%;
+      height: 25%;
+      content: "";
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 65% 0 0 0;
+      transform: rotate(-6deg);
+      z-index: -2;
+    }
+
+    .resource-stage::after {
+      right: auto;
+      bottom: 13%;
+      left: -20%;
+      width: 90%;
+      height: 25%;
+      background: rgba(31, 73, 54, 0.07);
+      border-radius: 0 70% 0 0;
+      transform: rotate(6deg);
+      z-index: -1;
+    }
+
+    .resource-stage.site-forest {
+      --site-accent: #2a6f52;
+      --site-soft: #e4f0e9;
+      --particle-color: #c58c5d;
+      background: linear-gradient(to bottom, #edf6f1 0 64%, #deeadf 64% 100%);
+      border-color: #dce9e1;
+    }
+
+    .resource-stage.site-quarry {
+      --site-accent: #68736d;
+      --site-soft: #edf0ee;
+      --particle-color: #929e97;
+      background: linear-gradient(to bottom, #f2f4f2 0 61%, #dfe3df 61% 100%);
+      border-color: #d9dfdb;
+    }
+
+    .resource-stage.site-farm {
+      --site-accent: #8a6d22;
+      --site-soft: #f8efcf;
+      --particle-color: #d5aa45;
+      background: linear-gradient(to bottom, #f4f7ed 0 58%, #e9dfb7 58% 100%);
+      border-color: #e5dfc7;
+    }
+
+    .resource-stage.site-iron {
+      --site-accent: #53606a;
+      --site-soft: #e8edf0;
+      --particle-color: #85949d;
+      background: linear-gradient(to bottom, #eef2f3 0 57%, #cfd7db 57% 100%);
+      border-color: #d3dce0;
+    }
+
+    .resource-stage.site-diamond {
+      --site-accent: #4d7182;
+      --site-soft: #e3f2f6;
+      --particle-color: #7fc1d0;
+      background: linear-gradient(to bottom, #eef7f8 0 55%, #d6e7ea 55% 100%);
+      border-color: #d0e4e8;
+    }
+
+    .resource-node {
+      position: relative;
+      display: grid;
+      width: 100%;
+      min-height: 398px;
+      padding: 12px 12px 48px;
+      cursor: pointer;
+      background: transparent;
+      border: 0;
+      place-items: center;
+      touch-action: manipulation;
+      user-select: none;
+      z-index: 2;
+    }
+
+    .scene-artwork {
+      width: min(96%, 380px);
+      pointer-events: none;
+      transform-origin: 50% 88%;
+      transition: transform 150ms ease, filter 150ms ease;
+      filter: drop-shadow(0 15px 12px rgba(31, 73, 54, 0.14));
+    }
+
+    .scene-artwork svg {
+      width: 100%;
+      max-height: 320px;
+    }
+
+    .resource-node:hover .scene-artwork {
+      filter: drop-shadow(0 18px 15px rgba(31, 73, 54, 0.19));
+      transform: translateY(-3px) scale(1.01);
+    }
+
+    .resource-node:active .scene-artwork {
+      transform: translateY(2px) scale(0.985);
+    }
+
+    .resource-node.is-hit .scene-artwork {
+      animation: node-hit 235ms ease;
+    }
+
+    @keyframes node-hit {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      28% { transform: rotate(-2.1deg) scale(0.99); }
+      68% { transform: rotate(1.5deg) scale(1.006); }
+    }
+
+    .node-label {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: calc(100% - 24px);
+      padding: 8px 11px;
+      color: var(--site-accent);
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      border-radius: 999px;
+      box-shadow: 0 7px 18px rgba(31, 73, 54, 0.1);
+      font-size: 0.74rem;
+      font-weight: 850;
+      pointer-events: none;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+
+    .node-label svg {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+    }
+
+    .floating-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .floating-gain {
+      position: absolute;
+      padding: 6px 10px;
+      color: white;
+      background: var(--site-accent);
+      border-radius: 999px;
+      box-shadow: 0 8px 18px rgba(18, 58, 43, 0.2);
+      font-size: 0.8rem;
+      font-weight: 900;
+      opacity: 0;
+      transform: translate(-50%, -50%);
+      animation: float-gain 900ms cubic-bezier(0.18, 0.72, 0.25, 1) forwards;
+      white-space: nowrap;
+    }
+
+    .floating-gain.critical {
+      color: #573e0d;
+      background: #f2cb67;
+      box-shadow: 0 8px 20px rgba(154, 105, 21, 0.25);
+    }
+
+    @keyframes float-gain {
+      0% { opacity: 0; transform: translate(-50%, -38%) scale(0.82); }
+      18% { opacity: 1; transform: translate(-50%, -58%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -140px) scale(1.05); }
+    }
+
+    .resource-particle {
+      position: absolute;
+      width: 7px;
+      height: 12px;
+      background: var(--particle-color);
+      border-radius: 2px 5px 2px 5px;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      animation: particle-fly 520ms ease-out forwards;
+      z-index: 4;
+    }
+
+    @keyframes particle-fly {
+      to {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--particle-x)), calc(-50% + var(--particle-y))) rotate(var(--particle-r));
+      }
+    }
+
+    .site-rate-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 11px;
+    }
+
+    .site-rate-card {
+      min-width: 0;
+      padding: 10px 11px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .site-rate-card span {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--ink-500);
+      font-size: 0.62rem;
+      font-weight: 800;
+    }
+
+    .site-rate-card strong {
+      display: block;
+      overflow: hidden;
+      color: var(--ink-900);
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .next-unlock-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+      margin-top: 11px;
+      padding: 12px;
+      background: linear-gradient(135deg, #fffaf0, #f7f4eb);
+      border: 1px solid #eadfbe;
+      border-radius: 14px;
+    }
+
+    .next-unlock-card.complete {
+      background: var(--forest-50);
+      border-color: var(--forest-100);
+    }
+
+    .next-unlock-card p {
+      margin-bottom: 2px;
+      color: var(--ink-700);
+      font-size: 0.76rem;
+      font-weight: 850;
+    }
+
+    .next-unlock-card small {
+      display: block;
+      color: var(--ink-500);
+      font-size: 0.65rem;
+      line-height: 1.35;
+    }
+
+    .compact-button {
+      padding: 8px 10px;
+      color: white;
+      cursor: pointer;
+      background: var(--forest-800);
+      border: 0;
+      border-radius: 10px;
+      font-size: 0.67rem;
+      font-weight: 850;
+      transition: transform 140ms ease, filter 140ms ease, opacity 140ms ease;
+      white-space: nowrap;
+    }
+
+    .compact-button:hover:not(:disabled) {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+
+    .compact-button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .compact-button:disabled {
+      color: #89958f;
+      background: #e4e9e6;
+    }
+
+    /* Workshop and market */
+
+    .economy-strip {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 8px;
+      margin-bottom: 11px;
+    }
+
+    .economy-card {
+      min-width: 0;
+      padding: 11px 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+    }
+
+    .economy-card span {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--ink-500);
+      font-size: 0.63rem;
+      font-weight: 850;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .economy-card strong {
+      display: block;
+      overflow: hidden;
+      font-size: 1.08rem;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .economy-card.gold strong {
+      color: var(--gold-700);
+    }
+
+    .resource-ledger {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      margin-bottom: 11px;
+    }
+
+    .resource-tile {
+      display: grid;
+      min-width: 0;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 9px;
+      align-items: center;
+      padding: 9px 10px;
+      background: #fafbfa;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      transition: opacity 160ms ease, filter 160ms ease;
+    }
+
+    .resource-tile.locked {
+      opacity: 0.42;
+      filter: grayscale(0.55);
+    }
+
+    .resource-icon {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      place-items: center;
+      color: var(--forest-700);
+      background: var(--forest-100);
+      border-radius: 10px;
+    }
+
+    .resource-icon.wood { color: var(--wood-700); background: var(--wood-100); }
+    .resource-icon.stone { color: var(--stone-700); background: var(--stone-100); }
+    .resource-icon.food { color: var(--food-700); background: var(--food-100); }
+    .resource-icon.iron { color: var(--iron-700); background: var(--iron-100); }
+    .resource-icon.diamond { color: var(--diamond-700); background: var(--diamond-100); }
+
+    .resource-icon svg {
+      width: 21px;
+      height: 21px;
+    }
+
+    .resource-tile-copy {
+      min-width: 0;
+    }
+
+    .resource-tile-copy span,
+    .resource-tile-copy strong {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .resource-tile-copy span {
+      margin-bottom: 1px;
+      color: var(--ink-500);
+      font-size: 0.61rem;
+      font-weight: 800;
+    }
+
+    .resource-tile-copy strong {
+      color: var(--ink-900);
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .workshop-card {
+      margin-bottom: 11px;
+      padding: 13px;
+      background: linear-gradient(135deg, var(--wood-100), var(--forest-50));
+      border: 1px solid #e4ddd4;
+      border-radius: 16px;
+    }
+
+    .workshop-card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 11px;
+    }
+
+    .workshop-card-header h3 {
+      margin-bottom: 2px;
+      font-size: 0.9rem;
+      letter-spacing: -0.015em;
+    }
+
+    .workshop-card-header p {
+      margin-bottom: 0;
+      color: var(--ink-500);
+      font-size: 0.67rem;
+    }
+
+    .automation-badge {
+      flex: 0 0 auto;
+      padding: 5px 8px;
+      color: var(--forest-700);
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 999px;
+      font-size: 0.62rem;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .recipe-flow {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 11px;
+    }
+
+    .recipe-resource {
+      display: grid;
+      min-width: 0;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+      padding: 9px;
+      background: rgba(255, 255, 255, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      border-radius: 12px;
+    }
+
+    .recipe-resource .resource-icon {
+      width: 29px;
+      height: 29px;
+    }
+
+    .recipe-resource .resource-icon svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    .recipe-resource span,
+    .recipe-resource strong {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .recipe-resource span {
+      color: var(--ink-500);
+      font-size: 0.58rem;
+      font-weight: 800;
+    }
+
+    .recipe-resource strong {
+      font-size: 0.76rem;
+    }
+
+    .recipe-arrow {
+      color: var(--ink-500);
+      font-size: 1.2rem;
+      font-weight: 900;
+    }
+
+    .workshop-actions {
+      display: grid;
+      grid-template-columns: 0.85fr 1.15fr;
+      gap: 8px;
+    }
+
+    .action-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-width: 0;
+      padding: 10px 11px;
+      color: white;
+      cursor: pointer;
+      background: var(--wood-700);
+      border: 0;
+      border-radius: 11px;
+      font-size: 0.69rem;
+      font-weight: 850;
+      box-shadow: 0 7px 16px rgba(101, 66, 40, 0.12);
+      transition: transform 140ms ease, filter 140ms ease, opacity 140ms ease, box-shadow 140ms ease;
+    }
+
+    .action-button.primary {
+      background: var(--forest-800);
+      box-shadow: 0 7px 16px rgba(29, 90, 66, 0.13);
+    }
+
+    .action-button.secondary {
+      color: var(--ink-700);
+      background: white;
+      border: 1px solid var(--line);
+      box-shadow: none;
+    }
+
+    .action-button:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .action-button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .action-button:disabled {
+      color: #8b9690;
+      background: #e5eae7;
+      border-color: #e5eae7;
+      box-shadow: none;
+    }
+
+    .feast-card {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+      padding: 11px;
+      background: #fffaf0;
+      border: 1px solid #eadfbe;
+      border-radius: 14px;
+    }
+
+    .feast-icon {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      color: var(--food-700);
+      background: var(--food-100);
+      border-radius: 11px;
+    }
+
+    .feast-icon svg {
+      width: 23px;
+      height: 23px;
+    }
+
+    .feast-copy {
+      min-width: 0;
+    }
+
+    .feast-copy strong,
+    .feast-copy small {
+      display: block;
+    }
+
+    .feast-copy strong {
+      margin-bottom: 1px;
+      font-size: 0.76rem;
+    }
+
+    .feast-copy small {
+      color: var(--ink-500);
+      font-size: 0.63rem;
+      line-height: 1.3;
+    }
+
+    .market-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 4px 0 8px;
+    }
+
+    .market-header h3 {
+      margin: 0;
+      font-size: 0.87rem;
+    }
+
+    .market-header small {
+      color: var(--ink-500);
+      font-size: 0.61rem;
+    }
+
+    .market-list {
+      display: grid;
+      max-height: 316px;
+      gap: 7px;
+      overflow: auto;
+      padding-right: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd7d0 transparent;
+    }
+
+    .market-row {
+      display: grid;
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      gap: 8px;
+      align-items: center;
+      padding: 9px;
+      background: #fafbfa;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .market-row[hidden] {
+      display: none;
+    }
+
+    .market-site {
+      display: grid;
+      min-width: 0;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+    }
+
+    .market-site .resource-icon {
+      width: 30px;
+      height: 30px;
+    }
+
+    .market-site strong,
+    .market-site small {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .market-site strong {
+      font-size: 0.7rem;
+    }
+
+    .market-site small {
+      color: var(--ink-500);
+      font-size: 0.56rem;
+    }
+
+    .market-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 5px;
+    }
+
+    .market-button,
+    .auto-sell-button {
+      min-width: 0;
+      padding: 7px 6px;
+      cursor: pointer;
+      border-radius: 8px;
+      font-size: 0.58rem;
+      font-weight: 850;
+      transition: background 130ms ease, transform 130ms ease, opacity 130ms ease, color 130ms ease;
+    }
+
+    .market-button {
+      color: var(--ink-700);
+      background: white;
+      border: 1px solid var(--line);
+    }
+
+    .market-button:hover:not(:disabled),
+    .auto-sell-button:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .market-button:active:not(:disabled),
+    .auto-sell-button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .market-button:disabled,
+    .auto-sell-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    .auto-sell-button {
+      width: auto;
+      min-width: 44px;
+      color: var(--ink-500);
+      background: #eef2ef;
+      border: 1px solid #dfe5e1;
+    }
+
+    .auto-sell-button.active {
+      color: white;
+      background: var(--forest-700);
+      border-color: var(--forest-700);
+    }
+
+    .market-total-button {
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .activity-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-top: 10px;
+      color: var(--ink-500);
+      font-size: 0.66rem;
+    }
+
+    .activity-mark {
+      display: grid;
+      width: 18px;
+      height: 18px;
+      flex: 0 0 auto;
+      place-items: center;
+      color: var(--forest-700);
+      background: var(--forest-100);
+      border-radius: 50%;
+      font-size: 0.62rem;
+      font-weight: 900;
+    }
+
+    /* Shop */
+
+    .shop-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 9px;
+      margin-bottom: 10px;
+    }
+
+    .segmented-control {
+      display: inline-grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      gap: 3px;
+      padding: 3px;
+      background: #eef2ef;
+      border-radius: 11px;
+    }
+
+    .segment-button {
+      padding: 6px 9px;
+      color: var(--ink-500);
+      cursor: pointer;
+      background: transparent;
+      border: 0;
+      border-radius: 8px;
+      font-size: 0.62rem;
+      font-weight: 850;
+      transition: background 130ms ease, color 130ms ease, box-shadow 130ms ease;
+      white-space: nowrap;
+    }
+
+    .segment-button.active {
+      color: var(--forest-800);
+      background: white;
+      box-shadow: 0 3px 9px rgba(31, 73, 54, 0.08);
+    }
+
+    .buy-modes .segment-button {
+      min-width: 39px;
+      padding-inline: 6px;
+    }
+
+    .shop-context {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 9px;
+      padding: 9px 10px;
+      color: var(--ink-700);
+      background: var(--forest-50);
+      border: 1px solid var(--forest-100);
+      border-radius: 11px;
+      font-size: 0.65rem;
+      font-weight: 800;
+    }
+
+    .shop-context span:last-child {
+      color: var(--forest-700);
+      white-space: nowrap;
+    }
+
+    .shop-list {
+      display: grid;
+      max-height: 705px;
+      gap: 9px;
+      overflow: auto;
+      padding-right: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd7d0 transparent;
+    }
+
+    .upgrade-card {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 10px;
+      padding: 11px;
+      background: #fbfcfb;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease, opacity 140ms ease;
+    }
+
+    .upgrade-card.locked {
+      opacity: 0.58;
+      filter: grayscale(0.3);
+    }
+
+    .upgrade-card:has(.buy-button:not(:disabled)):hover {
+      border-color: #bcd4c5;
+      box-shadow: 0 8px 19px rgba(31, 73, 54, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .upgrade-icon {
+      display: grid;
+      width: 39px;
+      height: 39px;
+      place-items: center;
+      color: var(--forest-800);
+      background: var(--forest-100);
+      border-radius: 11px;
+    }
+
+    .upgrade-icon.wood { color: var(--wood-700); background: var(--wood-100); }
+    .upgrade-icon.gold { color: var(--gold-700); background: var(--gold-100); }
+    .upgrade-icon.stone { color: var(--stone-700); background: var(--stone-100); }
+    .upgrade-icon.iron { color: var(--iron-700); background: var(--iron-100); }
+    .upgrade-icon.diamond { color: var(--diamond-700); background: var(--diamond-100); }
+
+    .upgrade-icon svg {
+      width: 23px;
+      height: 23px;
+    }
+
+    .upgrade-main {
+      min-width: 0;
+    }
+
+    .upgrade-category {
+      margin-bottom: 2px;
+      color: var(--forest-700);
+      font-size: 0.57rem;
+      font-weight: 900;
+      letter-spacing: 0.075em;
+      text-transform: uppercase;
+    }
+
+    .upgrade-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 9px;
+      margin-bottom: 3px;
+    }
+
+    .upgrade-name {
+      margin: 0;
+      font-size: 0.81rem;
+      line-height: 1.2;
+      letter-spacing: -0.012em;
+    }
+
+    .level-badge {
+      flex: 0 0 auto;
+      padding: 3px 6px;
+      color: var(--ink-700);
+      background: #eef2ef;
+      border-radius: 999px;
+      font-size: 0.59rem;
+      font-variant-numeric: tabular-nums;
+      font-weight: 900;
+    }
+
+    .upgrade-description {
+      margin-bottom: 7px;
+      color: var(--ink-500);
+      font-size: 0.65rem;
+      line-height: 1.35;
+    }
+
+    .upgrade-effect {
+      margin-bottom: 7px;
+      color: var(--ink-700);
+      font-size: 0.61rem;
+      font-weight: 750;
+      line-height: 1.35;
+    }
+
+    .upgrade-effect strong {
+      color: var(--forest-700);
+    }
+
+    .upgrade-footer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .milestone-text {
+      color: var(--ink-500);
+      font-size: 0.57rem;
+      line-height: 1.25;
+    }
+
+    .buy-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 8px;
+      color: white;
+      cursor: pointer;
+      background: var(--forest-800);
+      border: 0;
+      border-radius: 9px;
+      font-size: 0.62rem;
+      font-variant-numeric: tabular-nums;
+      font-weight: 900;
+      transition: transform 140ms ease, filter 140ms ease, opacity 140ms ease;
+      white-space: nowrap;
+    }
+
+    .buy-button:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .buy-button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .buy-button:disabled {
+      color: #87938c;
+      background: #e6ebe8;
+    }
+
+    .coin-dot {
+      width: 9px;
+      height: 9px;
+      background: #f1c75a;
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      border-radius: 50%;
+    }
+
+    .buy-button:disabled .coin-dot {
+      background: #bbc4be;
+      border-color: #d5dcd8;
+    }
+
+    .shop-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 9px 10px;
+      color: var(--ink-500);
+      background: #f6f8f6;
+      border-radius: 11px;
+      font-size: 0.61rem;
+      line-height: 1.35;
+    }
+
+    .shop-note svg {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+      color: var(--forest-700);
+    }
+
+    /* Shop / settlement switcher and cosmetic settlement builder */
+
+    .side-panel-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      margin: -2px 0 12px;
+      padding: 4px;
+      background: #eef2ef;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+    }
+
+    .side-panel-tab {
+      display: inline-flex;
+      min-width: 0;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 9px;
+      color: var(--ink-500);
+      cursor: pointer;
+      background: transparent;
+      border: 0;
+      border-radius: 9px;
+      font-size: 0.66rem;
+      font-weight: 900;
+      transition: color 130ms ease, background 130ms ease, box-shadow 130ms ease, transform 130ms ease;
+    }
+
+    .side-panel-tab:hover:not(.active) {
+      color: var(--ink-700);
+      transform: translateY(-1px);
+    }
+
+    .side-panel-tab.active {
+      color: var(--forest-800);
+      background: white;
+      box-shadow: 0 4px 11px rgba(31, 73, 54, 0.09);
+    }
+
+    .side-panel-tab svg {
+      width: 17px;
+      height: 17px;
+      flex: 0 0 auto;
+    }
+
+    .side-panel-view[hidden] {
+      display: none;
+    }
+
+    .settlement-summary {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: start;
+      margin-bottom: 10px;
+      padding: 11px 12px;
+      background: linear-gradient(135deg, var(--forest-50), #fffaf0);
+      border: 1px solid #dce6df;
+      border-radius: 14px;
+    }
+
+    .settlement-overline {
+      margin: 0 0 2px;
+      color: var(--forest-700);
+      font-size: 0.57rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .settlement-heading-row {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 3px;
+    }
+
+    .settlement-heading-row h3 {
+      min-width: 0;
+      margin: 0;
+      overflow: hidden;
+      font-size: 0.94rem;
+      letter-spacing: -0.02em;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .settlement-tier-badge,
+    .cosmetic-badge {
+      flex: 0 0 auto;
+      border-radius: 999px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .settlement-tier-badge {
+      padding: 3px 6px;
+      color: var(--forest-700);
+      background: rgba(255, 255, 255, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      font-size: 0.56rem;
+    }
+
+    .cosmetic-badge {
+      padding: 5px 7px;
+      color: var(--gold-700);
+      background: var(--gold-100);
+      border: 1px solid #ead8ac;
+      font-size: 0.55rem;
+    }
+
+    .settlement-summary p:last-child {
+      margin: 0;
+      color: var(--ink-500);
+      font-size: 0.63rem;
+      line-height: 1.36;
+    }
+
+    .settlement-scene {
+      position: relative;
+      min-height: 258px;
+      margin-bottom: 10px;
+      overflow: hidden;
+      background: linear-gradient(to bottom, #eaf4f0 0 62%, #d8e3d8 62% 100%);
+      border: 1px solid #d5e2da;
+      border-radius: 18px;
+      isolation: isolate;
+    }
+
+    .settlement-artwork {
+      position: absolute;
+      inset: 0;
+      transform-origin: 50% 78%;
+    }
+
+    .settlement-artwork svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .settlement-scene.is-building .settlement-artwork {
+      animation: settlement-build 520ms cubic-bezier(0.2, 0.82, 0.24, 1);
+    }
+
+    @keyframes settlement-build {
+      0% { opacity: 0.64; transform: translateY(9px) scale(0.985); filter: saturate(0.7); }
+      52% { opacity: 1; transform: translateY(-3px) scale(1.012); filter: saturate(1.18); }
+      100% { transform: translateY(0) scale(1); filter: saturate(1); }
+    }
+
+    .settlement-scene-status {
+      position: absolute;
+      right: 9px;
+      bottom: 9px;
+      left: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 9px;
+      color: var(--ink-700);
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      border-radius: 11px;
+      box-shadow: 0 7px 18px rgba(31, 73, 54, 0.1);
+      backdrop-filter: blur(8px);
+    }
+
+    .settlement-scene-status span,
+    .settlement-scene-status strong {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .settlement-scene-status span {
+      font-size: 0.62rem;
+      font-weight: 900;
+    }
+
+    .settlement-scene-status strong {
+      color: var(--forest-700);
+      font-size: 0.59rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .settlement-progress-card {
+      margin-bottom: 9px;
+      padding: 10px 11px;
+      background: #fafbfa;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+    }
+
+    .settlement-progress-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 7px;
+    }
+
+    .settlement-progress-heading span {
+      color: var(--ink-500);
+      font-size: 0.58rem;
+      font-weight: 800;
+    }
+
+    .settlement-progress-heading strong {
+      color: var(--forest-700);
+      font-size: 0.64rem;
+    }
+
+    .settlement-progress-track {
+      height: 7px;
+      overflow: hidden;
+      background: #e6ebe8;
+      border-radius: 999px;
+    }
+
+    .settlement-progress-fill {
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, var(--forest-700), #68a47f);
+      border-radius: inherit;
+      transition: width 260ms ease;
+    }
+
+    .settlement-tier-track {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 10px;
+      overflow-x: auto;
+      padding: 1px 1px 4px;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd7d0 transparent;
+    }
+
+    .settlement-tier-chip {
+      flex: 0 0 auto;
+      padding: 5px 7px;
+      color: var(--ink-400);
+      background: #f4f6f4;
+      border: 1px solid #e3e8e5;
+      border-radius: 999px;
+      font-size: 0.54rem;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .settlement-tier-chip.complete {
+      color: var(--forest-700);
+      background: var(--forest-50);
+      border-color: var(--forest-100);
+    }
+
+    .settlement-tier-chip.current {
+      color: white;
+      background: var(--forest-800);
+      border-color: var(--forest-800);
+      box-shadow: 0 5px 12px rgba(29, 90, 66, 0.16);
+    }
+
+    .settlement-project-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .settlement-project-card {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 9px;
+      padding: 10px;
+      background: #fbfcfb;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease, opacity 140ms ease;
+    }
+
+    .settlement-project-card.affordable {
+      border-color: #bdd5c6;
+    }
+
+    .settlement-project-card.affordable:hover {
+      box-shadow: 0 8px 18px rgba(31, 73, 54, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .settlement-project-card.waiting {
+      background: #f6f8f6;
+      opacity: 0.68;
+    }
+
+    .settlement-project-icon {
+      display: grid;
+      width: 39px;
+      height: 39px;
+      place-items: center;
+      color: var(--forest-800);
+      background: var(--forest-100);
+      border-radius: 11px;
+    }
+
+    .settlement-project-icon.wood { color: var(--wood-700); background: var(--wood-100); }
+    .settlement-project-icon.iron { color: var(--iron-700); background: var(--iron-100); }
+    .settlement-project-icon.gold { color: var(--gold-700); background: var(--gold-100); }
+
+    .settlement-project-icon svg {
+      width: 23px;
+      height: 23px;
+    }
+
+    .settlement-project-main {
+      min-width: 0;
+    }
+
+    .settlement-project-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+
+    .settlement-project-heading h3 {
+      margin: 0;
+      font-size: 0.75rem;
+      line-height: 1.25;
+    }
+
+    .settlement-project-level {
+      flex: 0 0 auto;
+      padding: 3px 6px;
+      color: var(--ink-700);
+      background: #eef2ef;
+      border-radius: 999px;
+      font-size: 0.55rem;
+      font-weight: 900;
+    }
+
+    .settlement-project-copy {
+      margin-bottom: 7px;
+      color: var(--ink-500);
+      font-size: 0.59rem;
+      line-height: 1.34;
+    }
+
+    .settlement-project-copy strong {
+      color: var(--ink-700);
+    }
+
+    .settlement-project-footer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 7px;
+      align-items: end;
+    }
+
+    .settlement-costs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .settlement-cost-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 5px;
+      color: var(--forest-700);
+      background: var(--forest-50);
+      border: 1px solid var(--forest-100);
+      border-radius: 7px;
+      font-size: 0.51rem;
+      font-variant-numeric: tabular-nums;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .settlement-cost-chip.lacking {
+      color: var(--danger);
+      background: var(--danger-soft);
+      border-color: #f1cac7;
+    }
+
+    .settlement-cost-chip svg {
+      width: 12px;
+      height: 12px;
+      flex: 0 0 auto;
+    }
+
+    .settlement-build-button {
+      min-width: 76px;
+      padding: 7px 8px;
+      color: white;
+      cursor: pointer;
+      background: var(--forest-800);
+      border: 0;
+      border-radius: 9px;
+      font-size: 0.58rem;
+      font-weight: 900;
+      transition: transform 140ms ease, filter 140ms ease, opacity 140ms ease;
+    }
+
+    .settlement-build-button:hover:not(:disabled) {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+
+    .settlement-build-button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .settlement-build-button:disabled {
+      color: #87938c;
+      background: #e5eae7;
+    }
+
+    .settlement-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      margin-top: 9px;
+      padding: 9px 10px;
+      color: var(--ink-500);
+      background: #f6f8f6;
+      border-radius: 11px;
+      font-size: 0.58rem;
+      line-height: 1.36;
+    }
+
+    .settlement-note svg {
+      width: 15px;
+      height: 15px;
+      flex: 0 0 auto;
+      color: var(--forest-700);
+    }
+
+    @media (max-width: 430px) {
+      .settlement-summary {
+        grid-template-columns: 1fr;
+      }
+
+      .cosmetic-badge {
+        justify-self: start;
+      }
+
+      .settlement-scene {
+        min-height: 230px;
+      }
+
+      .settlement-project-footer {
+        grid-template-columns: 1fr;
+      }
+
+      .settlement-build-button {
+        width: 100%;
+      }
+    }
+
+    /* Footer, dialogs, notifications */
+
+    .site-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 16px;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.76);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 9px 24px rgba(31, 73, 54, 0.05);
+      backdrop-filter: blur(10px);
+    }
+
+    .save-state {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--ink-500);
+      font-size: 0.7rem;
+      font-weight: 750;
+    }
+
+    .save-dot {
+      width: 9px;
+      height: 9px;
+      background: #43a976;
+      border-radius: 50%;
+      box-shadow: 0 0 0 4px rgba(67, 169, 118, 0.14);
+    }
+
+    .save-state.error .save-dot {
+      background: var(--danger);
+      box-shadow: 0 0 0 4px rgba(166, 64, 59, 0.12);
+    }
+
+    .footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 7px;
+    }
+
+    .footer-button {
+      padding: 8px 10px;
+      color: var(--ink-700);
+      cursor: pointer;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 0.67rem;
+      font-weight: 850;
+      transition: background 140ms ease, border-color 140ms ease, transform 140ms ease, opacity 140ms ease;
+    }
+
+    .footer-button:hover:not(:disabled) {
+      background: var(--forest-50);
+      border-color: #bfd3c6;
+      transform: translateY(-1px);
+    }
+
+    .footer-button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .footer-button:disabled {
+      color: #919c96;
+      background: #f1f3f1;
+    }
+
+    .footer-button.prestige:not(:disabled) {
+      color: white;
+      background: var(--forest-800);
+      border-color: var(--forest-800);
+    }
+
+    .footer-button.danger {
+      color: var(--danger);
+      background: var(--danger-soft);
+      border-color: #f1cac7;
+    }
+
+    .toast-region {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      display: grid;
+      width: min(370px, calc(100vw - 36px));
+      gap: 8px;
+      pointer-events: none;
+      z-index: 80;
+    }
+
+    .toast {
+      padding: 12px 14px;
+      color: white;
+      background: var(--forest-950);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 13px;
+      box-shadow: 0 16px 36px rgba(18, 58, 43, 0.24);
+      font-size: 0.72rem;
+      font-weight: 780;
+      opacity: 0;
+      transform: translateY(10px);
+      animation: toast-in 220ms ease forwards, toast-out 220ms ease 3.45s forwards;
+    }
+
+    .toast.achievement {
+      color: #523c0e;
+      background: #f0c860;
+      border-color: #e4b94b;
+    }
+
+    .toast.error {
+      background: #71322f;
+    }
+
+    @keyframes toast-in {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes toast-out {
+      to { opacity: 0; transform: translateY(8px); }
+    }
+
+    dialog {
+      width: min(760px, calc(100% - 24px));
+      max-height: min(82vh, 820px);
+      padding: 0;
+      overflow: hidden;
+      color: var(--ink-900);
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: 0 28px 80px rgba(18, 58, 43, 0.24);
+    }
+
+    dialog::backdrop {
+      background: rgba(17, 35, 26, 0.48);
+      backdrop-filter: blur(4px);
+    }
+
+    .dialog-shell {
+      display: flex;
+      max-height: min(82vh, 820px);
+      flex-direction: column;
+    }
+
+    .dialog-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .dialog-header h2 {
+      margin-bottom: 2px;
+      font-size: 1.18rem;
+    }
+
+    .dialog-header p {
+      margin-bottom: 0;
+      color: var(--ink-500);
+      font-size: 0.72rem;
+    }
+
+    .dialog-close {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      flex: 0 0 auto;
+      place-items: center;
+      color: var(--ink-500);
+      cursor: pointer;
+      background: #f1f4f2;
+      border: 0;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 900;
+    }
+
+    .dialog-body {
+      overflow: auto;
+      padding: 16px 20px 20px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      min-width: 0;
+      padding: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .stat-card span,
+    .stat-card strong {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stat-card span {
+      margin-bottom: 2px;
+      color: var(--ink-500);
+      font-size: 0.58rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .stat-card strong {
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dialog-section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 9px;
+    }
+
+    .dialog-section-title h3 {
+      margin: 0;
+      font-size: 0.9rem;
+    }
+
+    .dialog-section-title span {
+      color: var(--forest-700);
+      font-size: 0.66rem;
+      font-weight: 850;
+    }
+
+    .achievement-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .achievement-card {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 9px;
+      align-items: center;
+      padding: 10px;
+      background: #f6f8f6;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      opacity: 0.52;
+    }
+
+    .achievement-card.unlocked {
+      background: #fffaf0;
+      border-color: #ead8ac;
+      opacity: 1;
+    }
+
+    .achievement-mark {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      place-items: center;
+      color: var(--ink-500);
+      background: #e6ebe8;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 900;
+    }
+
+    .achievement-card.unlocked .achievement-mark {
+      color: #6c4c0f;
+      background: #f1ce72;
+    }
+
+    .achievement-card strong,
+    .achievement-card small {
+      display: block;
+    }
+
+    .achievement-card strong {
+      margin-bottom: 1px;
+      font-size: 0.7rem;
+    }
+
+    .achievement-card small {
+      color: var(--ink-500);
+      font-size: 0.59rem;
+      line-height: 1.3;
+    }
+
+    .prestige-explainer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px;
+      background: var(--forest-50);
+      border: 1px solid var(--forest-100);
+      border-radius: 14px;
+    }
+
+    .prestige-explainer strong,
+    .prestige-explainer small {
+      display: block;
+    }
+
+    .prestige-explainer strong {
+      margin-bottom: 2px;
+      font-size: 0.76rem;
+    }
+
+    .prestige-explainer small {
+      color: var(--ink-500);
+      font-size: 0.63rem;
+      line-height: 1.35;
+    }
+
+    @media (max-width: 1210px) {
+      .app-shell {
+        width: min(100% - 20px, 1560px);
+      }
+
+      .game-grid {
+        grid-template-columns: minmax(330px, 0.95fr) minmax(390px, 1.08fr) minmax(330px, 0.9fr);
+        gap: 12px;
+      }
+
+      .panel-inner {
+        padding: 15px;
+      }
+
+      .header-metrics {
+        grid-template-columns: repeat(3, minmax(96px, auto));
+      }
+    }
+
+    @media (max-width: 1050px) {
+      .app-shell {
+        width: min(780px, calc(100% - 20px));
+      }
+
+      .site-header {
+        align-items: flex-start;
+      }
+
+      .header-metrics {
+        grid-template-columns: repeat(3, minmax(92px, 1fr));
+      }
+
+      .game-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .resource-stage,
+      .resource-node {
+        min-height: 430px;
+      }
+
+      .scene-artwork {
+        width: min(78%, 410px);
+      }
+
+      .shop-list,
+      .market-list {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 660px) {
+      .app-shell {
+        width: min(100% - 14px, 780px);
+        padding-top: 13px;
+      }
+
+      .site-header {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .brand-mark {
+        width: 48px;
+        height: 48px;
+        border-radius: 15px;
+      }
+
+      .brand-mark svg {
+        width: 30px;
+        height: 30px;
+      }
+
+      .brand-copy,
+      .header-metric.bonus {
+        display: none;
+      }
+
+      .header-metrics {
+        width: 100%;
+        grid-template-columns: repeat(2, minmax(82px, 1fr));
+      }
+
+      .panel-inner {
+        padding: 13px;
+      }
+
+      .site-tabs {
+        grid-template-columns: repeat(5, minmax(57px, 1fr));
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+
+      .resource-stage,
+      .resource-node {
+        min-height: 370px;
+      }
+
+      .scene-artwork {
+        width: min(96%, 360px);
+      }
+
+      .resource-ledger {
+        gap: 6px;
+      }
+
+      .market-row {
+        grid-template-columns: 1fr;
+      }
+
+      .market-actions {
+        grid-template-columns: 1fr 1fr auto;
+      }
+
+      .shop-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .segmented-control {
+        width: 100%;
+      }
+
+      .site-footer {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .footer-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .achievement-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 430px) {
+      .resource-stage,
+      .resource-node {
+        min-height: 340px;
+      }
+
+      .site-rate-grid {
+        gap: 5px;
+      }
+
+      .site-rate-card {
+        padding: 8px 7px;
+      }
+
+      .resource-ledger {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .resource-tile {
+        gap: 6px;
+        padding: 8px;
+      }
+
+      .resource-icon {
+        width: 28px;
+        height: 28px;
+      }
+
+      .recipe-flow {
+        gap: 5px;
+      }
+
+      .recipe-resource {
+        grid-template-columns: 1fr;
+        place-items: center;
+        text-align: center;
+      }
+
+      .recipe-resource .resource-icon {
+        display: none;
+      }
+
+      .workshop-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .feast-card {
+        grid-template-columns: auto minmax(0, 1fr);
+      }
+
+      .feast-card .compact-button {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 1ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48">
+            <path fill="currentColor" d="M24 3.5c-6.8 0-11.8 5.2-11.8 11.6 0 .8.1 1.5.2 2.2A9.6 9.6 0 0 0 7 26c0 5.8 4.8 10.5 10.8 10.5H21V44h6v-7.5h3.8C36.5 36.5 41 32 41 26.4c0-4.2-2.8-7.9-6.8-9.2.1-.7.2-1.4.2-2.1C34.4 8.7 29.8 3.5 24 3.5Z" opacity=".96"/>
+            <path fill="#8f6039" d="M21 24.5h6V44h-6z"/>
+            <path fill="#7b5030" d="m24 28-7-6 2-2 5 4.2 6-5.2 2 2.2-8 6.8Z"/>
+            <path fill="#f0c960" d="m36 7 1.4 3.1L41 11l-2.7 2.4.7 3.6-3-1.8-3 1.8.7-3.6L31 11l3.6-.9L36 7Z"/>
+          </svg>
+        </div>
+        <div>
+          <p class="eyebrow">Multi-resource idle frontier</p>
+          <h1>Tree Cutting Simulator: Frontier</h1>
+          <p class="brand-copy">Chop, mine, farm, refine, automate, and found ever stronger settlements.</p>
+        </div>
+      </div>
+
+      <div class="header-metrics" aria-label="Primary game status">
+        <div class="header-metric gold">
+          <span>Gold</span>
+          <strong id="headerGold">0</strong>
+        </div>
+        <div class="header-metric renown">
+          <span>Renown</span>
+          <strong id="headerRenown">0</strong>
+        </div>
+        <div class="header-metric bonus">
+          <span>Legacy Bonus</span>
+          <strong id="headerBonus">+0%</strong>
+        </div>
+      </div>
+    </header>
+
+    <main class="game-grid">
+      <section class="panel frontier-panel" aria-labelledby="frontier-title">
+        <div class="panel-inner">
+          <header class="panel-header">
+            <div>
+              <p class="panel-kicker">The Frontier</p>
+              <h2 class="panel-title" id="frontier-title">Choose a Resource Site</h2>
+            </div>
+            <span class="section-chip">Clicker</span>
+          </header>
+
+          <nav class="site-tabs" id="siteTabs" aria-label="Resource sites"></nav>
+
+          <div class="resource-stage site-forest" id="resourceStage">
+            <button class="resource-node" id="resourceNode" type="button" aria-label="Gather resources from the active site">
+              <div class="scene-artwork" id="sceneArtwork" aria-hidden="true"></div>
+              <div class="node-label" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path fill="currentColor" d="m14.7 2.4 6.9 6.9-3.2 3.2-2.1-2.1-6.8 6.8-2.7.3.3-2.7L14 7.9l-2.1-2.1 2.8-3.4ZM5.9 16.1l2 2L5 21H3v-2l2.9-2.9Z"/>
+                </svg>
+                <span id="nodeHint">Click to chop the Ancient Pine</span>
+              </div>
+            </button>
+            <div class="floating-layer" id="floatingLayer" aria-hidden="true"></div>
+          </div>
+
+          <div class="site-rate-grid" aria-label="Active site rates">
+            <div class="site-rate-card">
+              <span>Manual yield</span>
+              <strong id="clickYield">1 Log / click</strong>
+            </div>
+            <div class="site-rate-card">
+              <span>Workers</span>
+              <strong id="workerRate">0 / sec</strong>
+            </div>
+            <div class="site-rate-card">
+              <span>Critical chance</span>
+              <strong id="criticalRate">0%</strong>
+            </div>
+          </div>
+
+          <div class="next-unlock-card" id="nextUnlockCard">
+            <div>
+              <p id="nextUnlockTitle">Next site: Quarry</p>
+              <small id="nextUnlockCost">250 Gold + 20 Lumber</small>
+            </div>
+            <button class="compact-button" id="nextUnlockButton" type="button">Unlock</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel economy-panel" aria-labelledby="economy-title">
+        <div class="panel-inner">
+          <header class="panel-header">
+            <div>
+              <p class="panel-kicker">Workshop &amp; Market</p>
+              <h2 class="panel-title" id="economy-title">Refine the Frontier</h2>
+            </div>
+            <span class="section-chip">Economy</span>
+          </header>
+
+          <div class="economy-strip">
+            <div class="economy-card gold">
+              <span>Available Gold</span>
+              <strong id="economyGold">0</strong>
+            </div>
+            <div class="economy-card">
+              <span>Run Earnings</span>
+              <strong id="runGold">0</strong>
+            </div>
+          </div>
+
+          <div class="resource-ledger" id="resourceLedger" aria-label="Resource inventory"></div>
+
+          <article class="workshop-card">
+            <div class="workshop-card-header">
+              <div>
+                <h3 id="workshopTitle">Sawmill</h3>
+                <p id="workshopDescription">Turn raw logs into valuable lumber.</p>
+              </div>
+              <span class="automation-badge" id="processorRate">0 batches / sec</span>
+            </div>
+
+            <div class="recipe-flow" aria-label="Active processing recipe">
+              <div class="recipe-resource">
+                <div class="resource-icon wood" id="recipeInputIcon" aria-hidden="true"></div>
+                <div>
+                  <span id="recipeInputLabel">Input</span>
+                  <strong id="recipeInputAmount">1 Log</strong>
+                </div>
+              </div>
+              <span class="recipe-arrow" aria-hidden="true">&#8594;</span>
+              <div class="recipe-resource">
+                <div class="resource-icon wood" id="recipeOutputIcon" aria-hidden="true"></div>
+                <div>
+                  <span id="recipeOutputLabel">Output</span>
+                  <strong id="recipeOutputAmount">1 Lumber</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="workshop-actions">
+              <button class="action-button secondary" id="processOneButton" type="button">Process 1 Batch</button>
+              <button class="action-button primary" id="processMaxButton" type="button">Process Maximum</button>
+            </div>
+          </article>
+
+          <article class="feast-card">
+            <div class="feast-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path fill="currentColor" d="M4 11h16v2a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7v-2Z"/>
+                <path fill="currentColor" d="M7 9c0-2 1.5-2.4 1.5-4.5M12 9c0-2 1.5-2.4 1.5-4.5M17 9c0-2 1.5-2.4 1.5-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                <path fill="currentColor" d="M3 20h18v2H3z" opacity=".75"/>
+              </svg>
+            </div>
+            <div class="feast-copy">
+              <strong>Host a Workers' Feast</strong>
+              <small id="feastStatus">Spend 10 Meals for 2 minutes of +50% production.</small>
+            </div>
+            <button class="compact-button" id="feastButton" type="button">Use 10 Meals</button>
+          </article>
+
+          <div class="market-header">
+            <div>
+              <h3>Regional Markets</h3>
+              <small>Sell raw goods, refined goods, or enable caravan auto-selling.</small>
+            </div>
+          </div>
+
+          <div class="market-list" id="marketList" aria-label="Regional markets"></div>
+
+          <button class="action-button primary market-total-button" id="sellAllProcessedButton" type="button">Sell All Refined Goods</button>
+
+          <div class="activity-line" aria-live="polite">
+            <span class="activity-mark" aria-hidden="true">i</span>
+            <span id="activityMessage">Begin in the forest. Refined goods are worth far more than raw resources.</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel shop-panel" aria-labelledby="shop-title">
+        <div class="panel-inner">
+          <header class="panel-header">
+            <div>
+              <p class="panel-kicker" id="sidePanelKicker">The Shop</p>
+              <h2 class="panel-title" id="shop-title">Tools, Labor &amp; Research</h2>
+            </div>
+            <span class="section-chip" id="sidePanelChip">x1.15 cost</span>
+          </header>
+
+          <div class="side-panel-tabs" id="sidePanelTabs" role="tablist" aria-label="Shop and settlement">
+            <button class="side-panel-tab active" id="shopPanelTab" type="button" role="tab" aria-selected="true" aria-controls="shopView" data-side-tab="shop">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M4 4h16l-1.2 6.2A4 4 0 0 1 14.9 13H9.1a4 4 0 0 1-3.9-2.8L4 4Zm2 11h12v6H6v-6Zm3 1.5v3h2v-3H9Z"/>
+              </svg>
+              <span>Shop</span>
+            </button>
+            <button class="side-panel-tab" id="settlementPanelTab" type="button" role="tab" aria-selected="false" aria-controls="settlementView" data-side-tab="settlement">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M3 20V9l5-4 4 3 4-6 5 4v14h-7v-6h-4v6H3Zm3-8h2v2H6v-2Zm0 4h2v2H6v-2Zm10-7h2v2h-2V9Z"/>
+              </svg>
+              <span>Settlement</span>
+            </button>
+          </div>
+
+          <div class="side-panel-view" id="shopView" role="tabpanel" aria-labelledby="shopPanelTab">
+            <div class="shop-toolbar">
+              <div class="segmented-control" id="shopTabs" aria-label="Shop category">
+                <button class="segment-button active" type="button" data-shop-tab="site">Active Site</button>
+                <button class="segment-button" type="button" data-shop-tab="global">Global</button>
+              </div>
+              <div class="segmented-control buy-modes" id="buyModes" aria-label="Bulk purchase amount">
+                <button class="segment-button active" type="button" data-buy-mode="1">x1</button>
+                <button class="segment-button" type="button" data-buy-mode="10">x10</button>
+                <button class="segment-button" type="button" data-buy-mode="max">Max</button>
+              </div>
+            </div>
+
+            <div class="shop-context">
+              <span id="shopContextTitle">Forest Upgrades</span>
+              <span id="shopContextMeta">Milestones every 25 levels</span>
+            </div>
+
+            <div class="shop-list" id="shopList"></div>
+
+            <div class="shop-note">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 15h-2v-6h2v6Zm0-8h-2V7h2v2Z"/>
+              </svg>
+              <span>Every site upgrade doubles its base effectiveness at levels 25, 50, 75, and beyond. Global research stacks across every unlocked site.</span>
+            </div>
+          </div>
+
+          <section class="side-panel-view settlement-view" id="settlementView" role="tabpanel" aria-labelledby="settlementPanelTab" hidden>
+            <div class="settlement-summary">
+              <div>
+                <p class="settlement-overline">Living settlement</p>
+                <div class="settlement-heading-row">
+                  <h3 id="settlementStageName">Frontier Camp</h3>
+                  <span class="settlement-tier-badge" id="settlementStageIndex">Tier 0</span>
+                </div>
+                <p id="settlementStageDescription">A quiet clearing waiting for its first permanent streets.</p>
+              </div>
+              <span class="cosmetic-badge">Cosmetic only</span>
+            </div>
+
+            <div class="settlement-scene" id="settlementScene" aria-label="Visual preview of the Frontier Camp">
+              <div class="settlement-artwork" id="settlementArtwork" aria-hidden="true"></div>
+              <div class="settlement-scene-status">
+                <span id="settlementSceneLabel">Frontier Camp</span>
+                <strong id="settlementProjectsSummary">0 / 3 projects</strong>
+              </div>
+            </div>
+
+            <div class="settlement-progress-card">
+              <div class="settlement-progress-heading">
+                <span id="settlementNextLabel">Next tier: Hamlet</span>
+                <strong id="settlementProgressText">0 / 3 projects</strong>
+              </div>
+              <div class="settlement-progress-track" aria-hidden="true">
+                <div class="settlement-progress-fill" id="settlementProgressFill"></div>
+              </div>
+            </div>
+
+            <div class="settlement-tier-track" id="settlementTierTrack" aria-label="Settlement tier progression"></div>
+            <div class="settlement-project-list" id="settlementProjectList"></div>
+
+            <div class="settlement-note">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="currentColor" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 15h-2v-6h2v6Zm0-8h-2V7h2v2Z"/>
+              </svg>
+              <span>This is a permanent visual resource sink. It survives Renown resets and never changes gathering, refining, prices, unlocks, achievements, or prestige rewards.</span>
+            </div>
+          </section>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="site-footer">
+      <div class="save-state" id="saveState">
+        <span class="save-dot" aria-hidden="true"></span>
+        <span id="saveStatus">Preparing local save...</span>
+      </div>
+      <div class="footer-actions">
+        <button class="footer-button" id="progressButton" type="button">Progress &amp; Achievements</button>
+        <button class="footer-button" id="saveButton" type="button">Save Now</button>
+        <button class="footer-button prestige" id="prestigeButton" type="button" disabled>New Settlement</button>
+        <button class="footer-button danger" id="resetButton" type="button">Reset Game</button>
+      </div>
+    </footer>
+  </div>
+
+  <dialog id="progressDialog">
+    <div class="dialog-shell">
+      <header class="dialog-header">
+        <div>
+          <h2>Frontier Progress</h2>
+          <p>Lifetime statistics, permanent achievements, and settlement renown.</p>
+        </div>
+        <button class="dialog-close" id="dialogCloseButton" type="button" aria-label="Close progress dialog">x</button>
+      </header>
+      <div class="dialog-body">
+        <div class="stats-grid" id="statsGrid"></div>
+        <div class="dialog-section-title">
+          <h3>Achievements</h3>
+          <span id="achievementCount">0 / 0 unlocked</span>
+        </div>
+        <div class="achievement-grid" id="achievementGrid"></div>
+        <div class="dialog-section-title">
+          <h3>Found a New Settlement</h3>
+          <span id="potentialRenownLabel">+0 Renown available</span>
+        </div>
+        <div class="prestige-explainer">
+          <div>
+            <strong>Restart the frontier with permanent power.</strong>
+            <small>Each Renown grants +10% production and +10% sale value forever. A Renown settlement resets current resources, unlocks, and upgrades, but keeps achievements, lifetime statistics, all Renown, and your cosmetic Settlement progress.</small>
+          </div>
+          <button class="compact-button" id="dialogPrestigeButton" type="button" disabled>Found Settlement</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+  <script>
+    (() => {
+      "use strict";
+
+      const SAVE_KEY = "treeCuttingSimulatorFrontier_v2";
+      const LEGACY_SAVE_KEY = "treeCuttingSimulatorSave_v1";
+      const COST_SCALE = 1.15;
+      const TICK_MS = 100;
+      const SAVE_MS = 10_000;
+      const OFFLINE_CAP_SECONDS = 8 * 60 * 60;
+      const FEAST_COST = 10;
+      const FEAST_DURATION_MS = 2 * 60 * 1000;
+      const PRESTIGE_GOLD_BASE = 1_000_000;
+      const EPSILON = 0.000001;
+      const MAX_VALUE = 1e300;
+
+      const ICONS = {
+        logs: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="7" width="17" height="10" rx="5" fill="currentColor" opacity=".86"/>
+            <circle cx="19" cy="12" r="5" fill="#d49a67"/>
+            <circle cx="19" cy="12" r="2.3" fill="none" stroke="#8a5735" stroke-width="1.3"/>
+            <path d="M6 9.5h9M5 12h10M6 14.5h9" stroke="#74492d" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>
+          </svg>`,
+        lumber: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="5" rx="1.5" fill="currentColor"/>
+            <rect x="3" y="14" width="18" height="5" rx="1.5" fill="currentColor" opacity=".68"/>
+            <circle cx="17.5" cy="7.5" r="1" fill="#5f3c25" opacity=".7"/>
+            <circle cx="8" cy="16.5" r="1" fill="#5f3c25" opacity=".55"/>
+          </svg>`,
+        stone: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="m4 17 2-8 5-5 7 2 3 7-4 7H8l-4-3Z"/>
+            <path fill="#fff" d="m9 8 3-2 4 1-2 3-4 1-1-3Z" opacity=".26"/>
+            <path fill="#4f5a54" d="m7 14 4-2 3 3-2 3H8l-1-4Z" opacity=".35"/>
+          </svg>`,
+        bricks: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M3 5h8v6H3V5Zm10 0h8v6h-8V5ZM3 13h5v6H3v-6Zm7 0h8v6h-8v-6Zm10 0h1v6h-1v-6Z"/>
+            <path fill="#fff" d="M4 6h6v1H4V6Zm10 0h6v1h-6V6ZM4 14h3v1H4v-1Zm7 0h6v1h-6v-1Z" opacity=".25"/>
+          </svg>`,
+        food: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M12 21h-2V8.8C7.3 8.4 5.2 6.3 5 3.5c3.1-.2 5.5 1.8 6 4.5.8-3 3.3-5 6.6-4.8-.1 3.4-2.4 5.8-5.6 6.1V21Z"/>
+            <path fill="currentColor" d="M9.8 13.4c-3.2.2-5.6-1.6-6.4-4.7 3.1-.5 5.7 1.1 6.4 4.7Zm2.4 2.3c3.1.2 5.5-1.5 6.4-4.6-3.1-.6-5.7 1-6.4 4.6Z" opacity=".75"/>
+          </svg>`,
+        meals: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M4 11h16v2a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7v-2Z"/>
+            <path d="M7 9c0-2 1.5-2.4 1.5-4.5M12 9c0-2 1.5-2.4 1.5-4.5M17 9c0-2 1.5-2.4 1.5-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            <path fill="currentColor" d="M3 20h18v2H3z" opacity=".75"/>
+          </svg>`,
+        ironOre: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="m3 15 3-8 6-4 7 3 2 8-5 7H8l-5-6Z"/>
+            <path fill="#c5d0d6" d="m8 8 4-2 4 2-2 3-5 1-1-4Z" opacity=".72"/>
+            <path fill="#2f3b43" d="m7 15 4-2 4 2-1 4H9l-2-4Z" opacity=".42"/>
+          </svg>`,
+        ingots: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="m5 6 3-3h8l3 3-2 6H7L5 6Z"/>
+            <path fill="currentColor" d="m3 14 3-3h8l3 3-2 6H5l-2-6Z" opacity=".72"/>
+            <path fill="#fff" d="M8 5h7l1 1H7l1-1Zm-2 9h7l1 1H5l1-1Z" opacity=".28"/>
+          </svg>`,
+        diamonds: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="m12 2 8 7-8 13L4 9l8-7Z"/>
+            <path fill="#fff" d="m12 4 3.2 5H8.8L12 4Zm0 16L9 10h6l-3 10Z" opacity=".38"/>
+            <path fill="#fff" d="m5.5 9 3-5 1.2 5H5.5Zm13 0-3-5-1.2 5h4.2Z" opacity=".22"/>
+          </svg>`,
+        cutDiamonds: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="m3 9 4-6h10l4 6-9 12L3 9Z"/>
+            <path fill="#fff" d="M7 4h10l-2 5H9L7 4Zm2 6h6l-3 9-3-9Z" opacity=".42"/>
+            <path fill="#fff" d="m4.6 9 3-5L9 9H4.6Zm14.8 0-3-5L15 9h4.4Z" opacity=".28"/>
+          </svg>`,
+        tool: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M14.4 2 22 9.6l-3.7 3.7-2.1-2.1-6.6 6.6-3.4.4.4-3.4 6.6-6.6-2.1-2.1L14.4 2Z"/>
+            <path fill="#d7b08a" d="m5.5 16 2.5 2.5L4.5 22H2v-2.5L5.5 16Z"/>
+          </svg>`,
+        worker: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="7.5" r="4" fill="currentColor"/>
+            <path fill="currentColor" d="M4.5 21c.5-5 3.1-7.7 7.5-7.7S19 16 19.5 21h-15Z" opacity=".84"/>
+            <path fill="#d19a69" d="M7.5 6.5h9v2h-9zM9 3h6l2 3H7l2-3Z"/>
+          </svg>`,
+        processor: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="m12 2 1.2 3 3.1-1 1 3.1 3 1.2-1.4 2.9 2.6 1.9-2.2 2.4 1.8 2.8-2.9 1.5.5 3.2-3.2.4L12 23l-1.2-3-3.1 1-1-3.1-3-1.2 1.4-2.9-2.6-1.9 2.2-2.4-1.8-2.8 2.9-1.5-.5-3.2 3.2-.4L12 2Zm0 5.2a4.8 4.8 0 1 0 0 9.6 4.8 4.8 0 0 0 0-9.6Z"/>
+            <circle cx="12" cy="12" r="2.2" fill="#f1f7f3"/>
+          </svg>`,
+        market: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M12 2 4 6v2h16V6l-8-4ZM5 10v7H3v3h18v-3h-2v-7h-3v7h-2v-7h-4v7H8v-7H5Z"/>
+          </svg>`,
+        pack: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M8 4h8l3 4v13H5V8l3-4Zm2 0v3h4V4h-4Zm-2 7v7h8v-7H8Z"/>
+            <path fill="#fff" d="M10 13h4v3h-4z" opacity=".32"/>
+          </svg>`,
+        foreman: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" fill="currentColor"/>
+            <path fill="currentColor" d="M4 21c.7-5.2 3.3-8 8-8s7.3 2.8 8 8H4Z" opacity=".83"/>
+            <path fill="#e0a96f" d="M7 7h10v2H7zM9 3h6l2.5 4h-11L9 3Z"/>
+            <path fill="#fff" d="M12 14.5 14 17l-2 3-2-3 2-2.5Z" opacity=".8"/>
+          </svg>`,
+        engineering: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M4 3h10v4H4V3Zm0 7h16v4H4v-4Zm0 7h10v4H4v-4Z"/>
+            <path fill="currentColor" d="m17 2 4 3-4 3V2Zm0 14 4 3-4 3v-6Z" opacity=".65"/>
+          </svg>`,
+        waste: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M12 2c4.4 3.1 7 6.1 7 10a7 7 0 1 1-14 0c0-3.9 2.6-6.9 7-10Z"/>
+            <path fill="#fff" d="M8 14c2.7-.2 4.8-1.5 6.6-4.2.2 4.4-2 7-6.6 7.2v-3Z" opacity=".42"/>
+          </svg>`,
+        luck: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="m12 2 2.7 5.6L21 8.5l-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 8.5l6.3-.9L12 2Z"/>
+          </svg>`,
+        caravan: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M2 6h12v10H2V6Zm12 3h4l4 4v3h-8V9Z"/>
+            <circle cx="6" cy="18" r="3" fill="currentColor"/>
+            <circle cx="18" cy="18" r="3" fill="currentColor"/>
+            <circle cx="6" cy="18" r="1" fill="#fff" opacity=".5"/>
+            <circle cx="18" cy="18" r="1" fill="#fff" opacity=".5"/>
+          </svg>`,
+        logistics: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M3 4h8v7H3V4Zm10 0h8v7h-8V4ZM3 13h8v7H3v-7Zm10 0h8v7h-8v-7Z"/>
+            <path fill="#fff" d="M6 7h2v1H6V7Zm10 0h2v1h-2V7ZM6 16h2v1H6v-1Zm10 0h2v1h-2v-1Z" opacity=".42"/>
+          </svg>`,
+        gold: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <ellipse cx="12" cy="7" rx="8" ry="4" fill="currentColor"/>
+            <path fill="currentColor" d="M4 7v5c0 2.2 3.6 4 8 4s8-1.8 8-4V7c0 2.2-3.6 4-8 4S4 9.2 4 7Z" opacity=".82"/>
+            <path fill="currentColor" d="M4 12v5c0 2.2 3.6 4 8 4s8-1.8 8-4v-5c0 2.2-3.6 4-8 4s-8-1.8-8-4Z" opacity=".62"/>
+            <path fill="#fff" d="M8 6.6h8v1H8z" opacity=".35"/>
+          </svg>`,
+        settlementHome: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="m3 11 9-8 9 8-2 2-1-1v9H6v-9l-1 1-2-2Z"/>
+            <path fill="#fff" d="M10 14h4v7h-4zM8 10h3v3H8zM13 10h3v3h-3z" opacity=".34"/>
+          </svg>`,
+        settlementWorks: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M3 21V9l6 3V8l6 4V3h4v18H3Z"/>
+            <path fill="#fff" d="M6 15h3v2H6v-2Zm5 0h3v2h-3v-2Zm5-7h2v4h-2V8Z" opacity=".34"/>
+          </svg>`,
+        settlementCivic: `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="m12 2 9 5v2H3V7l9-5ZM5 11h3v7H5v-7Zm5 0h4v7h-4v-7Zm6 0h3v7h-3v-7ZM3 20h18v2H3v-2Z"/>
+          </svg>`
+      };
+
+      const SCENES = {
+        forest: `
+          <svg viewBox="0 0 360 350" role="img" aria-label="A large green pine tree">
+            <ellipse cx="180" cy="321" rx="118" ry="18" fill="#bdd2c1"/>
+            <path d="M158 313c9-43 14-83 14-121l-34-39 11-9 27 28c1-24 0-49-3-75h16c2 23 3 45 2 67l29-32 11 9-41 45c-1 48 4 88 15 127Z" fill="#7d5231"/>
+            <path d="M176 98h14c1 59 0 131 15 215h-29c8-82 5-150 0-215Z" fill="#95643d"/>
+            <path d="M188 118c-1 55 2 114 12 173h-9c-6-62-7-119-3-173Z" fill="#bd8353" opacity=".9"/>
+            <circle cx="120" cy="119" r="56" fill="#2a6f52"/>
+            <circle cx="187" cy="86" r="70" fill="#368263"/>
+            <circle cx="243" cy="130" r="60" fill="#2f7758"/>
+            <circle cx="171" cy="157" r="70" fill="#347d5e"/>
+            <circle cx="101" cy="176" r="46" fill="#2c7355"/>
+            <circle cx="249" cy="193" r="51" fill="#28694d"/>
+            <circle cx="210" cy="46" r="35" fill="#4a916f"/>
+            <circle cx="135" cy="66" r="39" fill="#438b69"/>
+            <path d="M84 160c24 15 53 12 72-7-14 29-54 39-83 17Z" fill="#225f46" opacity=".55"/>
+            <path d="M193 37c22 5 39-1 51-17-6 23-27 36-51 31Z" fill="#6aa387" opacity=".45"/>
+            <path d="M218 189c21 10 45 7 62-6-12 23-42 31-65 17Z" fill="#205d44" opacity=".45"/>
+          </svg>`,
+        quarry: `
+          <svg viewBox="0 0 360 350" role="img" aria-label="A stone quarry with large rocks">
+            <ellipse cx="179" cy="321" rx="126" ry="17" fill="#c6ceca"/>
+            <path d="m50 300 27-84 58-43 58 24 26 79-48 43H91l-41-19Z" fill="#77827c"/>
+            <path d="m139 307 20-72 57-37 61 23 30 79-45 20H168l-29-13Z" fill="#8e9993"/>
+            <path d="m80 249 28-46 37-16 25 22-15 45-48 22-27-27Z" fill="#a7b0ab"/>
+            <path d="m181 240 33-27 39 13 13 39-27 34-43-5-15-54Z" fill="#68736d"/>
+            <path d="m106 208 25-12 21 17-10 25-31 9-17-17 12-22Z" fill="#c3cac6" opacity=".7"/>
+            <path d="m206 220 28-8 18 14-23 10-23-16Z" fill="#d9dfdc" opacity=".55"/>
+            <path d="M238 60 263 84l-15 15-12-12-90 91-13-13 90-91-12-12 15-15 12 13Z" fill="#6b4a31"/>
+            <path d="m225 47 13 13-27 26-18-8 32-31Z" fill="#59636a"/>
+            <path d="m263 84 13 13-31 31-9-18 27-26Z" fill="#89959c"/>
+            <path d="M133 165 248 51" stroke="#c99a6c" stroke-width="5" stroke-linecap="round" opacity=".45"/>
+          </svg>`,
+        farm: `
+          <svg viewBox="0 0 360 350" role="img" aria-label="A golden farm field with wheat">
+            <ellipse cx="180" cy="323" rx="132" ry="17" fill="#d9cd98"/>
+            <path d="M44 322c22-84 69-129 139-136 63-7 109 31 133 136H44Z" fill="#d8bd62"/>
+            <path d="M95 322c18-65 50-100 95-107 43-6 76 26 91 107H95Z" fill="#e8cf79"/>
+            <path d="M180 323c1-72 2-138 1-202" stroke="#8a6d22" stroke-width="5" stroke-linecap="round"/>
+            <path d="M181 145c-25-8-37-25-39-51 25 4 39 21 39 51Zm1 25c26-8 40-25 43-52-26 4-41 22-43 52Zm-1 33c-27-7-42-24-45-51 26 3 42 21 45 51Zm2 29c25-8 39-24 42-49-25 3-40 20-42 49Z" fill="#b58d2c"/>
+            <path d="M88 323c1-58 2-112 1-161M270 323c1-63 2-119 1-171M133 323c1-51 2-96 1-140M228 323c1-55 2-104 1-146" stroke="#9e7c25" stroke-width="3.5" stroke-linecap="round"/>
+            <g fill="#c99c30">
+              <path d="M88 184c-18-6-27-18-28-37 18 3 28 15 28 37Zm1 22c19-6 29-18 31-38-19 3-30 16-31 38Z"/>
+              <path d="M270 175c-18-6-27-18-28-37 18 3 28 15 28 37Zm1 22c19-6 29-18 31-38-19 3-30 16-31 38Z"/>
+              <path d="M133 207c-16-5-24-16-25-33 16 3 25 14 25 33Zm1 19c17-5 26-16 28-34-17 3-27 14-28 34Z"/>
+              <path d="M228 196c-17-5-25-17-26-35 17 3 26 15 26 35Zm1 20c18-5 27-17 29-36-18 3-28 15-29 36Z"/>
+            </g>
+            <path d="M151 252h59l-8 62h-43l-8-62Z" fill="#95643d"/>
+            <path d="M146 244h69v15h-69z" fill="#7d5231"/>
+            <path d="M160 259h42l-5 43h-31l-6-43Z" fill="#c58c5d" opacity=".55"/>
+          </svg>`,
+        iron: `
+          <svg viewBox="0 0 360 350" role="img" aria-label="An iron mine entrance and ore cart">
+            <ellipse cx="180" cy="322" rx="130" ry="17" fill="#bdc7cc"/>
+            <path d="M55 311 79 139l56-72h90l57 72 23 172H55Z" fill="#6f7b82"/>
+            <path d="M94 308 111 161l45-55h49l45 55 17 147H94Z" fill="#4f5b63"/>
+            <path d="M132 307V179c0-35 20-59 48-59s48 24 48 59v128h-96Z" fill="#25343b"/>
+            <path d="M147 307V182c0-25 13-43 33-43s33 18 33 43v125h-66Z" fill="#17252b"/>
+            <path d="M79 139h202v19H79zM92 209h176v14H92z" fill="#8b6848"/>
+            <path d="M102 115h18v196h-18zM240 115h18v196h-18z" fill="#765437"/>
+            <path d="M62 298h236v14H62z" fill="#6b4a31"/>
+            <path d="M204 244h95l-11 47h-73l-11-47Z" fill="#71808a"/>
+            <path d="M196 234h111v17H196z" fill="#53606a"/>
+            <circle cx="226" cy="299" r="16" fill="#3d484f"/>
+            <circle cx="280" cy="299" r="16" fill="#3d484f"/>
+            <circle cx="226" cy="299" r="6" fill="#9ba6ac"/>
+            <circle cx="280" cy="299" r="6" fill="#9ba6ac"/>
+            <path d="m218 232 15-28 26-9 28 20-6 19-63-2Z" fill="#8b969c"/>
+            <path d="m237 211 13-8 13 7-7 11-16 2-3-12Z" fill="#c0ccd2" opacity=".75"/>
+          </svg>`,
+        diamond: `
+          <svg viewBox="0 0 360 350" role="img" aria-label="A crystal cavern with blue diamonds">
+            <ellipse cx="180" cy="322" rx="126" ry="17" fill="#bcd6dc"/>
+            <path d="M47 314 67 108l60-66h106l61 66 20 206H47Z" fill="#668491" opacity=".52"/>
+            <path d="M82 311 97 135l47-50h72l47 50 15 176H82Z" fill="#425e6b"/>
+            <path d="m180 46 18 34-18 44-18-44 18-34Z" fill="#bceaf3"/>
+            <path d="m122 112 19 32-21 61-22-50 24-43Z" fill="#79bdcb"/>
+            <path d="m240 103 22 40-25 67-25-55 28-52Z" fill="#95d3df"/>
+            <path d="m181 128 35 56-36 112-37-93 38-75Z" fill="#68b1c1"/>
+            <path d="m115 214 26 39-18 60-38-48 30-51Z" fill="#9bd5df"/>
+            <path d="m246 214 31 50-38 49-21-62 28-37Z" fill="#78c0cf"/>
+            <path d="m180 144 18 41-18 83-19-62 19-62Z" fill="#d7f5fa" opacity=".55"/>
+            <path d="m239 120 10 24-12 43-10-31 12-36Z" fill="#e5f9fc" opacity=".5"/>
+            <path d="M97 303h166l18 13H80l17-13Z" fill="#567481"/>
+            <circle cx="91" cy="74" r="5" fill="#dff8fb" opacity=".8"/>
+            <circle cx="278" cy="91" r="4" fill="#dff8fb" opacity=".8"/>
+            <circle cx="64" cy="175" r="3" fill="#dff8fb" opacity=".75"/>
+          </svg>`
+      };
+
+      const RESOURCE_DEFS = {
+        logs: { name: "Logs", singular: "Log", tone: "wood", icon: ICONS.logs },
+        lumber: { name: "Lumber", singular: "Lumber", tone: "wood", icon: ICONS.lumber },
+        stone: { name: "Stone", singular: "Stone", tone: "stone", icon: ICONS.stone },
+        bricks: { name: "Bricks", singular: "Brick", tone: "stone", icon: ICONS.bricks },
+        food: { name: "Food", singular: "Food", tone: "food", icon: ICONS.food },
+        meals: { name: "Meals", singular: "Meal", tone: "food", icon: ICONS.meals },
+        ironOre: { name: "Iron Ore", singular: "Iron Ore", tone: "iron", icon: ICONS.ironOre },
+        ingots: { name: "Iron Ingots", singular: "Iron Ingot", tone: "iron", icon: ICONS.ingots },
+        diamonds: { name: "Diamonds", singular: "Diamond", tone: "diamond", icon: ICONS.diamonds },
+        cutDiamonds: { name: "Cut Diamonds", singular: "Cut Diamond", tone: "diamond", icon: ICONS.cutDiamonds }
+      };
+
+      const RESOURCE_ORDER = [
+        "logs", "lumber", "stone", "bricks", "food",
+        "meals", "ironOre", "ingots", "diamonds", "cutDiamonds"
+      ];
+
+      const SITES = [
+        {
+          id: "forest",
+          name: "Forest",
+          nodeName: "Ancient Pine",
+          actionVerb: "chop",
+          raw: "logs",
+          processed: "lumber",
+          rawValue: 1,
+          processedValue: 5,
+          recipe: { input: 1, output: 1 },
+          workshopName: "Sawmill",
+          workshopDescription: "Turn raw logs into valuable lumber.",
+          unlockCosts: null,
+          scene: SCENES.forest,
+          upgrades: {
+            tool: {
+              name: "Sharp Axe",
+              category: "Click Upgrade",
+              baseCost: 25,
+              icon: ICONS.tool,
+              tone: "wood",
+              description: "Adds more logs to every manual tree click."
+            },
+            worker: {
+              name: "Lumberjack Crew",
+              category: "Idle Upgrade",
+              baseCost: 60,
+              icon: ICONS.worker,
+              tone: "wood",
+              description: "Automatically chops logs every second."
+            },
+            processor: {
+              name: "Sawmill Automation",
+              category: "Industry Upgrade",
+              baseCost: 125,
+              icon: ICONS.processor,
+              tone: "wood",
+              description: "Automatically converts logs into lumber."
+            }
+          }
+        },
+        {
+          id: "quarry",
+          name: "Quarry",
+          nodeName: "Granite Outcrop",
+          actionVerb: "mine",
+          raw: "stone",
+          processed: "bricks",
+          rawValue: 2,
+          processedValue: 15,
+          recipe: { input: 2, output: 1 },
+          workshopName: "Masonry Yard",
+          workshopDescription: "Shape rough stone into strong construction bricks.",
+          unlockCosts: { gold: 250, lumber: 20 },
+          scene: SCENES.quarry,
+          upgrades: {
+            tool: {
+              name: "Mason's Pick",
+              category: "Click Upgrade",
+              baseCost: 300,
+              icon: ICONS.tool,
+              tone: "stone",
+              description: "Adds more stone to every manual quarry click."
+            },
+            worker: {
+              name: "Quarry Crew",
+              category: "Idle Upgrade",
+              baseCost: 600,
+              icon: ICONS.worker,
+              tone: "stone",
+              description: "Automatically extracts stone every second."
+            },
+            processor: {
+              name: "Masonry Line",
+              category: "Industry Upgrade",
+              baseCost: 1_200,
+              icon: ICONS.processor,
+              tone: "stone",
+              description: "Automatically shapes stone into bricks."
+            }
+          }
+        },
+        {
+          id: "farm",
+          name: "Farm",
+          nodeName: "Golden Field",
+          actionVerb: "harvest",
+          raw: "food",
+          processed: "meals",
+          rawValue: 3,
+          processedValue: 40,
+          recipe: { input: 3, output: 1 },
+          workshopName: "Field Kitchen",
+          workshopDescription: "Prepare harvested food as high-value worker meals.",
+          unlockCosts: { gold: 1_600, lumber: 60, bricks: 20 },
+          scene: SCENES.farm,
+          upgrades: {
+            tool: {
+              name: "Harvest Scythe",
+              category: "Click Upgrade",
+              baseCost: 1_200,
+              icon: ICONS.tool,
+              tone: "food",
+              description: "Adds more food to every manual harvest."
+            },
+            worker: {
+              name: "Farmhands",
+              category: "Idle Upgrade",
+              baseCost: 2_500,
+              icon: ICONS.worker,
+              tone: "food",
+              description: "Automatically harvests food every second."
+            },
+            processor: {
+              name: "Kitchen Brigade",
+              category: "Industry Upgrade",
+              baseCost: 5_000,
+              icon: ICONS.processor,
+              tone: "food",
+              description: "Automatically turns food into prepared meals."
+            }
+          }
+        },
+        {
+          id: "iron",
+          name: "Iron Mine",
+          nodeName: "Iron Vein",
+          actionVerb: "drill",
+          raw: "ironOre",
+          processed: "ingots",
+          rawValue: 9,
+          processedValue: 140,
+          recipe: { input: 3, output: 1 },
+          workshopName: "Foundry",
+          workshopDescription: "Smelt iron ore into durable, valuable ingots.",
+          unlockCosts: { gold: 9_000, bricks: 80, meals: 30 },
+          scene: SCENES.iron,
+          upgrades: {
+            tool: {
+              name: "Tempered Drill",
+              category: "Click Upgrade",
+              baseCost: 6_000,
+              icon: ICONS.tool,
+              tone: "iron",
+              description: "Adds more iron ore to every manual drilling click."
+            },
+            worker: {
+              name: "Iron Miners",
+              category: "Idle Upgrade",
+              baseCost: 12_000,
+              icon: ICONS.worker,
+              tone: "iron",
+              description: "Automatically mines iron ore every second."
+            },
+            processor: {
+              name: "Foundry Line",
+              category: "Industry Upgrade",
+              baseCost: 25_000,
+              icon: ICONS.processor,
+              tone: "iron",
+              description: "Automatically smelts iron ore into ingots."
+            }
+          }
+        },
+        {
+          id: "diamond",
+          name: "Crystal Cavern",
+          nodeName: "Diamond Cluster",
+          actionVerb: "extract",
+          raw: "diamonds",
+          processed: "cutDiamonds",
+          rawValue: 60,
+          processedValue: 1_000,
+          recipe: { input: 2, output: 1 },
+          workshopName: "Gem Cutting Bench",
+          workshopDescription: "Cut rough diamonds into brilliant market treasures.",
+          unlockCosts: { gold: 90_000, ingots: 60, meals: 120 },
+          scene: SCENES.diamond,
+          upgrades: {
+            tool: {
+              name: "Gem Chisel",
+              category: "Click Upgrade",
+              baseCost: 75_000,
+              icon: ICONS.tool,
+              tone: "diamond",
+              description: "Adds more rough diamonds to every manual extraction."
+            },
+            worker: {
+              name: "Gem Prospectors",
+              category: "Idle Upgrade",
+              baseCost: 150_000,
+              icon: ICONS.worker,
+              tone: "diamond",
+              description: "Automatically extracts rough diamonds every second."
+            },
+            processor: {
+              name: "Precision Gem Cutters",
+              category: "Industry Upgrade",
+              baseCost: 300_000,
+              icon: ICONS.processor,
+              tone: "diamond",
+              description: "Automatically cuts diamonds for premium sale value."
+            }
+          }
+        }
+      ];
+
+      const SITE_BY_ID = Object.fromEntries(SITES.map((site) => [site.id, site]));
+
+      const GLOBAL_UPGRADES = [
+        {
+          id: "market",
+          name: "Market Negotiations",
+          category: "Commerce",
+          baseCost: 500,
+          icon: ICONS.market,
+          tone: "gold",
+          description: "Raises every raw and refined sale price by 20% per level.",
+          effect: (level) => `+${formatNumber(level * 20)}% sale value`,
+          requiresSite: null
+        },
+        {
+          id: "pack",
+          name: "Pack Mule Training",
+          category: "Manual Production",
+          baseCost: 1_000,
+          icon: ICONS.pack,
+          tone: "wood",
+          description: "Raises manual click yield at every site by 10% per level.",
+          effect: (level) => `+${formatNumber(level * 10)}% manual yield`,
+          requiresSite: "quarry"
+        },
+        {
+          id: "foreman",
+          name: "Foreman Training",
+          category: "Labor",
+          baseCost: 2_000,
+          icon: ICONS.foreman,
+          tone: "wood",
+          description: "Raises all worker gathering speed by 10% per level.",
+          effect: (level) => `+${formatNumber(level * 10)}% worker speed`,
+          requiresSite: "quarry"
+        },
+        {
+          id: "engineering",
+          name: "Precision Engineering",
+          category: "Industry",
+          baseCost: 5_000,
+          icon: ICONS.engineering,
+          tone: "stone",
+          description: "Raises every automated processing line's speed by 10% per level.",
+          effect: (level) => `+${formatNumber(level * 10)}% processor speed`,
+          requiresSite: "farm"
+        },
+        {
+          id: "waste",
+          name: "Waste Reduction",
+          category: "Industry",
+          baseCost: 10_000,
+          icon: ICONS.waste,
+          tone: "food",
+          description: "Produces 5% more refined goods from every processing batch per level.",
+          effect: (level) => `+${formatNumber(level * 5)}% refined output`,
+          requiresSite: "iron"
+        },
+        {
+          id: "luck",
+          name: "Lucky Strikes",
+          category: "Research",
+          baseCost: 15_000,
+          icon: ICONS.luck,
+          tone: "gold",
+          description: "Adds a 2% chance per level for manual clicks to yield five times as much.",
+          effect: (level) => `${formatNumber(Math.min(50, level * 2))}% critical chance`,
+          requiresSite: "iron"
+        },
+        {
+          id: "caravan",
+          name: "Trade Caravans",
+          category: "Automation",
+          baseCost: 25_000,
+          icon: ICONS.caravan,
+          tone: "wood",
+          description: "Auto-sells 0.5 refined goods per second from each enabled regional market per level.",
+          effect: (level) => `${formatNumber(level * 0.5)} goods / sec / market`,
+          requiresSite: "farm"
+        },
+        {
+          id: "logistics",
+          name: "Route Logistics",
+          category: "Automation",
+          baseCost: 60_000,
+          icon: ICONS.logistics,
+          tone: "diamond",
+          description: "Raises Trade Caravan speed by 25% per level.",
+          effect: (level) => `+${formatNumber(level * 25)}% caravan speed`,
+          requiresSite: "diamond"
+        }
+      ];
+
+      const GLOBAL_BY_ID = Object.fromEntries(GLOBAL_UPGRADES.map((upgrade) => [upgrade.id, upgrade]));
+
+      const SETTLEMENT_TIERS = [
+        {
+          name: "Frontier Camp",
+          description: "A quiet clearing waiting for its first permanent streets."
+        },
+        {
+          name: "Hamlet",
+          description: "A handful of timber homes gathers around a shared meeting hall."
+        },
+        {
+          name: "Village",
+          description: "Stone foundations, workshops, and a proper square give the frontier roots."
+        },
+        {
+          name: "Town",
+          description: "Busy streets connect homes, markets, kitchens, and civic buildings."
+        },
+        {
+          name: "City",
+          description: "Dense neighborhoods and industry form a confident regional center."
+        },
+        {
+          name: "Metropolis",
+          description: "Grand districts and a landmark skyline dominate the surrounding frontier."
+        },
+        {
+          name: "Megacity",
+          description: "Vertical boroughs, automated works, and monumental avenues fill the horizon."
+        },
+        {
+          name: "Continental Capital",
+          description: "A vast capital coordinates trade and culture across an entire continent."
+        },
+        {
+          name: "World Power",
+          description: "The settlement has become a global center of wealth, craft, and diplomacy."
+        },
+        {
+          name: "Superpower",
+          description: "A sovereign wonder-city whose illuminated skyline defines the age."
+        }
+      ];
+
+      const SETTLEMENT_DISTRICTS = [
+        {
+          id: "homes",
+          name: "Homes & Streets",
+          tone: "wood",
+          icon: ICONS.settlementHome,
+          description: "Expand housing, parks, roads, and the neighborhoods that fill the left side of the settlement.",
+          milestones: [
+            "Surveyed plots", "Timber cottages", "Stone homes", "Planned neighborhoods", "Apartment blocks",
+            "Urban boroughs", "Vertical districts", "Continental housing grid", "Global arcologies", "Sovereign living districts"
+          ]
+        },
+        {
+          id: "works",
+          name: "Works & Trade",
+          tone: "iron",
+          icon: ICONS.settlementWorks,
+          description: "Raise markets, workshops, factories, exchanges, and the productive right-hand skyline.",
+          milestones: [
+            "Supply tents", "Workshop row", "Craft market", "Trade quarter", "Industrial belt",
+            "Financial district", "Automated skyline", "Continental exchange", "Global trade grid", "Strategic command economy"
+          ]
+        },
+        {
+          id: "civic",
+          name: "Civic Landmark",
+          tone: "gold",
+          icon: ICONS.settlementCivic,
+          description: "Build the hall, monuments, stations, domes, and central tower that define each era.",
+          milestones: [
+            "Camp standard", "Meeting hall", "Village square", "Town hall", "Grand station",
+            "Capital dome", "Unity spire", "Continental forum", "World assembly", "Hall of Nations"
+          ]
+        }
+      ];
+
+      const SETTLEMENT_COSTS = {
+        homes: [
+          null,
+          { logs: 50, lumber: 15 },
+          { lumber: 100, bricks: 20, gold: 500 },
+          { lumber: 250, bricks: 90, food: 100, gold: 2_500 },
+          { lumber: 600, bricks: 250, meals: 80, ingots: 25, gold: 15_000 },
+          { bricks: 800, meals: 250, ingots: 140, cutDiamonds: 5, gold: 100_000 },
+          { bricks: 2_500, meals: 800, ingots: 600, cutDiamonds: 35, gold: 750_000 },
+          { bricks: 6_500, meals: 2_500, ingots: 2_000, cutDiamonds: 250, gold: 6_000_000 },
+          { bricks: 18_000, meals: 8_000, ingots: 7_500, cutDiamonds: 1_800, gold: 60_000_000 },
+          { bricks: 60_000, meals: 25_000, ingots: 30_000, cutDiamonds: 12_000, gold: 500_000_000 }
+        ],
+        works: [
+          null,
+          { logs: 40, lumber: 25, gold: 100 },
+          { lumber: 75, bricks: 35, gold: 700 },
+          { bricks: 120, meals: 20, gold: 3_500 },
+          { bricks: 350, ingots: 50, gold: 22_000 },
+          { bricks: 1_000, ingots: 220, cutDiamonds: 8, gold: 150_000 },
+          { bricks: 3_200, ingots: 900, cutDiamonds: 50, gold: 1_000_000 },
+          { bricks: 9_000, ingots: 3_200, cutDiamonds: 400, gold: 8_000_000 },
+          { bricks: 25_000, ingots: 12_000, cutDiamonds: 2_600, gold: 90_000_000 },
+          { bricks: 90_000, ingots: 50_000, cutDiamonds: 18_000, gold: 750_000_000 }
+        ],
+        civic: [
+          null,
+          { lumber: 30, gold: 200 },
+          { lumber: 50, bricks: 25, gold: 900 },
+          { lumber: 150, bricks: 80, meals: 30, gold: 5_000 },
+          { bricks: 250, meals: 100, ingots: 35, gold: 30_000 },
+          { bricks: 700, meals: 300, ingots: 160, cutDiamonds: 12, gold: 200_000 },
+          { bricks: 2_000, meals: 1_000, ingots: 700, cutDiamonds: 75, gold: 1_500_000 },
+          { bricks: 5_500, meals: 3_500, ingots: 2_500, cutDiamonds: 600, gold: 12_000_000 },
+          { bricks: 15_000, meals: 12_000, ingots: 9_000, cutDiamonds: 4_000, gold: 140_000_000 },
+          { bricks: 50_000, meals: 40_000, ingots: 40_000, cutDiamonds: 30_000, gold: 1_200_000_000 }
+        ]
+      };
+
+      const SETTLEMENT_MAX_LEVEL = SETTLEMENT_TIERS.length - 1;
+
+      const ACHIEVEMENTS = [
+        {
+          id: "firstClick",
+          name: "First Swing",
+          description: "Gather a resource manually for the first time.",
+          test: () => state.stats.manualClicks >= 1
+        },
+        {
+          id: "gatherer",
+          name: "Stockpiler",
+          description: "Gather 1,000 raw resources across all sites.",
+          test: () => state.stats.lifetimeGathered >= 1_000
+        },
+        {
+          id: "quarry",
+          name: "Stone Age",
+          description: "Unlock the Quarry.",
+          test: () => state.unlocked.quarry
+        },
+        {
+          id: "farm",
+          name: "Breadbasket",
+          description: "Unlock the Farm.",
+          test: () => state.unlocked.farm
+        },
+        {
+          id: "iron",
+          name: "Iron Age",
+          description: "Unlock the Iron Mine.",
+          test: () => state.unlocked.iron
+        },
+        {
+          id: "diamond",
+          name: "A Brilliant Discovery",
+          description: "Unlock the Crystal Cavern.",
+          test: () => state.unlocked.diamond
+        },
+        {
+          id: "workforce",
+          name: "Crew Chief",
+          description: "Own 25 worker levels across all sites.",
+          test: () => getTotalSiteUpgradeLevels("worker") >= 25
+        },
+        {
+          id: "industry",
+          name: "Industrial Frontier",
+          description: "Own 25 processor levels across all sites.",
+          test: () => getTotalSiteUpgradeLevels("processor") >= 25
+        },
+        {
+          id: "merchant",
+          name: "Regional Merchant",
+          description: "Earn 100,000 lifetime Gold.",
+          test: () => state.stats.lifetimeGold >= 100_000
+        },
+        {
+          id: "millionaire",
+          name: "Frontier Millionaire",
+          description: "Earn 1,000,000 lifetime Gold.",
+          test: () => state.stats.lifetimeGold >= 1_000_000
+        },
+        {
+          id: "centurion",
+          name: "One Hundred Improvements",
+          description: "Own 100 total upgrade levels.",
+          test: () => getTotalUpgradeLevels() >= 100
+        },
+        {
+          id: "settlement",
+          name: "A New Beginning",
+          description: "Found a new settlement and earn Renown.",
+          test: () => state.renown >= 1
+        },
+        {
+          id: "legend",
+          name: "Frontier Legend",
+          description: "Accumulate 10 Renown.",
+          test: () => state.renown >= 10
+        }
+      ];
+
+      const elements = {};
+      let state = createDefaultState();
+      let lastTick = Date.now();
+      let lastRenderedSite = null;
+      let currentShopEntries = [];
+      let saveFailed = false;
+      let activityTimer = null;
+
+      function createDefaultState() {
+        const resources = {};
+        for (const resourceId of RESOURCE_ORDER) {
+          resources[resourceId] = 0;
+        }
+        resources.gold = 0;
+
+        const unlocked = {};
+        const siteUpgrades = {};
+        const autoSell = {};
+
+        for (const site of SITES) {
+          unlocked[site.id] = site.id === "forest";
+          siteUpgrades[site.id] = { tool: 0, worker: 0, processor: 0 };
+          autoSell[site.id] = false;
+        }
+
+        const globalUpgrades = {};
+        for (const upgrade of GLOBAL_UPGRADES) {
+          globalUpgrades[upgrade.id] = 0;
+        }
+
+        return {
+          version: 3,
+          resources,
+          unlocked,
+          selectedSite: "forest",
+          siteUpgrades,
+          globalUpgrades,
+          autoSell,
+          settlement: {
+            districts: { homes: 0, works: 0, civic: 0 }
+          },
+          achievements: [],
+          renown: 0,
+          feastUntil: 0,
+          settings: {
+            shopTab: "site",
+            buyMode: "1",
+            sideTab: "shop"
+          },
+          stats: {
+            manualClicks: 0,
+            criticalClicks: 0,
+            lifetimeGathered: 0,
+            lifetimeProcessed: 0,
+            lifetimeGold: 0,
+            runGold: 0,
+            prestiges: 0
+          },
+          lastSaved: 0
+        };
+      }
+
+      function initialize() {
+        cacheElements();
+        const loadReport = loadGame();
+
+        buildSiteTabs();
+        buildResourceLedger();
+        buildMarketList();
+        buildAchievementGrid();
+        buildShop();
+        buildSettlementProjects();
+        bindEvents();
+
+        checkAchievements(false);
+        renderAll(true);
+        lastTick = Date.now();
+
+        window.setInterval(gameTick, TICK_MS);
+        window.setInterval(() => saveGame(false), SAVE_MS);
+
+        if (loadReport && loadReport.migrated) {
+          showToast("Your original woodland save was migrated into the expanded frontier.");
+          setActivity("Original Gold, logs, lumber, and forest upgrades were carried forward.");
+        } else if (loadReport && loadReport.seconds > 1 && loadReport.hadProduction) {
+          const parts = [];
+          if (loadReport.gathered > EPSILON) {
+            parts.push(`${formatNumber(loadReport.gathered)} raw resources gathered`);
+          }
+          if (loadReport.processed > EPSILON) {
+            parts.push(`${formatNumber(loadReport.processed)} refined goods produced`);
+          }
+          if (loadReport.gold > EPSILON) {
+            parts.push(`${formatNumber(loadReport.gold)} Gold earned by caravans`);
+          }
+          showToast(`Offline for ${formatDuration(loadReport.seconds)}: ${parts.join(", ")}.`);
+          setActivity(`Offline production was applied for ${formatDuration(loadReport.seconds)}.`);
+        }
+
+        saveGame(false);
+      }
+
+      function cacheElements() {
+        const ids = [
+          "headerGold", "headerRenown", "headerBonus",
+          "siteTabs", "resourceStage", "resourceNode", "sceneArtwork", "nodeHint", "floatingLayer",
+          "clickYield", "workerRate", "criticalRate",
+          "nextUnlockCard", "nextUnlockTitle", "nextUnlockCost", "nextUnlockButton",
+          "economyGold", "runGold", "resourceLedger",
+          "workshopTitle", "workshopDescription", "processorRate",
+          "recipeInputIcon", "recipeInputLabel", "recipeInputAmount",
+          "recipeOutputIcon", "recipeOutputLabel", "recipeOutputAmount",
+          "processOneButton", "processMaxButton",
+          "feastStatus", "feastButton", "marketList", "sellAllProcessedButton", "activityMessage",
+          "sidePanelKicker", "sidePanelChip", "sidePanelTabs", "shopPanelTab", "settlementPanelTab", "shopView", "settlementView",
+          "shopTabs", "buyModes", "shopContextTitle", "shopContextMeta", "shopList",
+          "settlementStageName", "settlementStageIndex", "settlementStageDescription", "settlementScene", "settlementArtwork",
+          "settlementSceneLabel", "settlementProjectsSummary", "settlementNextLabel", "settlementProgressText", "settlementProgressFill",
+          "settlementTierTrack", "settlementProjectList",
+          "saveState", "saveStatus", "progressButton", "saveButton", "prestigeButton", "resetButton",
+          "progressDialog", "dialogCloseButton", "statsGrid", "achievementCount", "achievementGrid",
+          "potentialRenownLabel", "dialogPrestigeButton", "toastRegion"
+        ];
+
+        for (const id of ids) {
+          elements[id] = document.getElementById(id);
+        }
+      }
+
+      function buildSiteTabs() {
+        elements.siteTabs.innerHTML = SITES.map((site) => `
+          <button class="site-tab" id="site-tab-${site.id}" type="button" data-site="${site.id}">
+            <span class="site-tab-icon" aria-hidden="true">${RESOURCE_DEFS[site.raw].icon}</span>
+            <span>
+              <strong>${site.name}</strong>
+              <small id="site-tab-status-${site.id}">Open</small>
+            </span>
+          </button>
+        `).join("");
+      }
+
+      function buildResourceLedger() {
+        elements.resourceLedger.innerHTML = RESOURCE_ORDER.map((resourceId) => {
+          const resource = RESOURCE_DEFS[resourceId];
+          return `
+            <div class="resource-tile" id="resource-tile-${resourceId}">
+              <div class="resource-icon ${resource.tone}" aria-hidden="true">${resource.icon}</div>
+              <div class="resource-tile-copy">
+                <span>${resource.name}</span>
+                <strong id="resource-value-${resourceId}">0</strong>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function buildMarketList() {
+        elements.marketList.innerHTML = SITES.map((site) => {
+          const raw = RESOURCE_DEFS[site.raw];
+          const processed = RESOURCE_DEFS[site.processed];
+          return `
+            <article class="market-row" id="market-row-${site.id}">
+              <div class="market-site">
+                <div class="resource-icon ${processed.tone}" aria-hidden="true">${processed.icon}</div>
+                <div>
+                  <strong>${site.name} Market</strong>
+                  <small id="market-summary-${site.id}">0 ${raw.name} / 0 ${processed.name}</small>
+                </div>
+              </div>
+              <div class="market-actions">
+                <button class="market-button" id="sell-raw-${site.id}" type="button" data-market-action="sell-raw" data-site="${site.id}">Raw: 0 G</button>
+                <button class="market-button" id="sell-processed-${site.id}" type="button" data-market-action="sell-processed" data-site="${site.id}">Refined: 0 G</button>
+                <button class="auto-sell-button" id="auto-sell-${site.id}" type="button" data-market-action="toggle-auto" data-site="${site.id}" title="Toggle caravan auto-selling" aria-label="Toggle caravan auto-selling for ${processed.name}">Auto</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      function buildAchievementGrid() {
+        elements.achievementGrid.innerHTML = ACHIEVEMENTS.map((achievement) => `
+          <article class="achievement-card" id="achievement-${achievement.id}">
+            <div class="achievement-mark" aria-hidden="true">?</div>
+            <div>
+              <strong>${achievement.name}</strong>
+              <small>${achievement.description} Reward: +2% production.</small>
+            </div>
+          </article>
+        `).join("");
+      }
+
+      function buildSettlementProjects() {
+        elements.settlementProjectList.innerHTML = SETTLEMENT_DISTRICTS.map((district) => `
+          <article class="settlement-project-card" id="settlement-project-${district.id}">
+            <div class="settlement-project-icon ${district.tone}" aria-hidden="true">${district.icon}</div>
+            <div class="settlement-project-main">
+              <div class="settlement-project-heading">
+                <h3>${district.name}</h3>
+                <span class="settlement-project-level" id="settlement-level-${district.id}">Lv. 0</span>
+              </div>
+              <div class="settlement-project-copy" id="settlement-copy-${district.id}">${district.description}</div>
+              <div class="settlement-project-footer">
+                <div class="settlement-costs" id="settlement-costs-${district.id}"></div>
+                <button class="settlement-build-button" id="settlement-build-${district.id}" type="button" data-settlement-project="${district.id}">Build</button>
+              </div>
+            </div>
+          </article>
+        `).join("");
+      }
+
+      function bindEvents() {
+        elements.sidePanelTabs.addEventListener("click", (event) => {
+          const button = event.target.closest("[data-side-tab]");
+          if (!button) return;
+          state.settings.sideTab = button.dataset.sideTab === "settlement" ? "settlement" : "shop";
+          renderSidePanel();
+          if (state.settings.sideTab === "settlement") renderSettlement();
+        });
+
+        elements.settlementProjectList.addEventListener("click", (event) => {
+          const button = event.target.closest("[data-settlement-project]");
+          if (!button || button.disabled) return;
+          buildSettlementDistrict(button.dataset.settlementProject);
+        });
+
+        elements.siteTabs.addEventListener("click", (event) => {
+          const button = event.target.closest("[data-site]");
+          if (!button || button.disabled) return;
+          const siteId = button.dataset.site;
+          if (state.unlocked[siteId]) {
+            selectSite(siteId);
+          } else {
+            unlockSite(siteId);
+          }
+        });
+
+        elements.resourceNode.addEventListener("click", handleResourceClick);
+        elements.nextUnlockButton.addEventListener("click", () => {
+          const next = getNextLockedSite();
+          if (next) unlockSite(next.id);
+        });
+
+        elements.processOneButton.addEventListener("click", () => processActiveSite(1));
+        elements.processMaxButton.addEventListener("click", () => processActiveSite("max"));
+        elements.feastButton.addEventListener("click", hostFeast);
+        elements.sellAllProcessedButton.addEventListener("click", sellAllProcessed);
+
+        elements.marketList.addEventListener("click", (event) => {
+          const button = event.target.closest("[data-market-action]");
+          if (!button || button.disabled) return;
+          const siteId = button.dataset.site;
+          const action = button.dataset.marketAction;
+          if (action === "sell-raw") sellSiteResource(siteId, "raw");
+          if (action === "sell-processed") sellSiteResource(siteId, "processed");
+          if (action === "toggle-auto") toggleAutoSell(siteId);
+        });
+
+        elements.shopTabs.addEventListener("click", (event) => {
+          const button = event.target.closest("[data-shop-tab]");
+          if (!button) return;
+          state.settings.shopTab = button.dataset.shopTab;
+          buildShop();
+          renderShop();
+        });
+
+        elements.buyModes.addEventListener("click", (event) => {
+          const button = event.target.closest("[data-buy-mode]");
+          if (!button) return;
+          state.settings.buyMode = button.dataset.buyMode;
+          renderShopToolbar();
+          renderShop();
+        });
+
+        elements.shopList.addEventListener("click", (event) => {
+          const button = event.target.closest("[data-upgrade-scope]");
+          if (!button || button.disabled) return;
+          buyUpgrade(button.dataset.upgradeScope, button.dataset.upgradeId, button.dataset.site || null);
+        });
+
+        elements.progressButton.addEventListener("click", openProgressDialog);
+        elements.dialogCloseButton.addEventListener("click", () => elements.progressDialog.close());
+        elements.progressDialog.addEventListener("click", (event) => {
+          if (event.target === elements.progressDialog) elements.progressDialog.close();
+        });
+
+        elements.saveButton.addEventListener("click", () => saveGame(true));
+        elements.prestigeButton.addEventListener("click", foundNewSettlement);
+        elements.dialogPrestigeButton.addEventListener("click", foundNewSettlement);
+        elements.resetButton.addEventListener("click", resetGame);
+
+        document.addEventListener("visibilitychange", () => {
+          gameTick();
+          if (document.hidden) saveGame(false);
+        });
+
+        window.addEventListener("beforeunload", () => saveGame(false));
+      }
+
+      function buildShop() {
+        const activeSite = getActiveSite();
+        currentShopEntries = [];
+
+        if (state.settings.shopTab === "site") {
+          for (const type of ["tool", "worker", "processor"]) {
+            const definition = activeSite.upgrades[type];
+            currentShopEntries.push({
+              scope: "site",
+              id: type,
+              siteId: activeSite.id,
+              definition
+            });
+          }
+        } else {
+          for (const definition of GLOBAL_UPGRADES) {
+            currentShopEntries.push({
+              scope: "global",
+              id: definition.id,
+              siteId: null,
+              definition
+            });
+          }
+        }
+
+        elements.shopList.innerHTML = currentShopEntries.map((entry) => {
+          const key = getShopEntryKey(entry);
+          const definition = entry.definition;
+          const siteAttribute = entry.siteId ? `data-site="${entry.siteId}"` : "";
+          return `
+            <article class="upgrade-card" id="upgrade-card-${key}">
+              <div class="upgrade-icon ${definition.tone || ""}" aria-hidden="true">${definition.icon}</div>
+              <div class="upgrade-main">
+                <div class="upgrade-category">${definition.category}</div>
+                <div class="upgrade-heading">
+                  <h3 class="upgrade-name">${definition.name}</h3>
+                  <span class="level-badge">Lv. <span id="upgrade-level-${key}">0</span></span>
+                </div>
+                <p class="upgrade-description">${definition.description}</p>
+                <div class="upgrade-effect" id="upgrade-effect-${key}"></div>
+                <div class="upgrade-footer">
+                  <div class="milestone-text" id="upgrade-note-${key}"></div>
+                  <button class="buy-button" id="upgrade-buy-${key}" type="button" data-upgrade-scope="${entry.scope}" data-upgrade-id="${entry.id}" ${siteAttribute}>
+                    <span id="upgrade-buy-label-${key}">Buy</span>
+                    <span class="coin-dot" aria-hidden="true"></span>
+                    <span id="upgrade-cost-${key}">0</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        renderShopToolbar();
+      }
+
+      function renderAll(forceScene = false) {
+        renderHeader();
+        renderSidePanel();
+        renderSiteTabs();
+        renderScene(forceScene);
+        renderSiteRates();
+        renderNextUnlock();
+        renderResourceLedger();
+        renderWorkshop();
+        renderFeast();
+        renderMarkets();
+        renderShopToolbar();
+        renderShop();
+        renderSettlement();
+        renderFooter();
+
+        if (elements.progressDialog.open) {
+          renderProgressDialog();
+        }
+      }
+
+      function renderHeader() {
+        elements.headerGold.textContent = formatNumber(state.resources.gold);
+        elements.headerRenown.textContent = formatNumber(state.renown);
+        elements.headerBonus.textContent = `+${formatNumber(getLegacyBonusPercent())}%`;
+        elements.economyGold.textContent = formatNumber(state.resources.gold);
+        elements.runGold.textContent = formatNumber(state.stats.runGold);
+      }
+
+      function renderSiteTabs() {
+        for (const site of SITES) {
+          const button = document.getElementById(`site-tab-${site.id}`);
+          const status = document.getElementById(`site-tab-status-${site.id}`);
+          if (!button || !status) continue;
+
+          const unlocked = state.unlocked[site.id];
+          const active = state.selectedSite === site.id;
+          const affordable = unlocked || canPayCosts(site.unlockCosts);
+
+          button.classList.toggle("active", active);
+          button.classList.toggle("locked", !unlocked);
+          button.disabled = !unlocked && !affordable;
+          button.setAttribute("aria-pressed", String(active));
+
+          if (active) {
+            status.textContent = "Active";
+          } else if (unlocked) {
+            status.textContent = "Open";
+          } else if (affordable) {
+            status.textContent = "Unlock";
+          } else {
+            status.textContent = "Locked";
+          }
+
+          button.title = unlocked
+            ? `Visit the ${site.name}`
+            : `Unlock for ${formatCostList(site.unlockCosts)}`;
+        }
+      }
+
+      function renderScene(force = false) {
+        const site = getActiveSite();
+        if (!force && lastRenderedSite === site.id) return;
+
+        elements.resourceStage.className = `resource-stage site-${site.id}`;
+        elements.sceneArtwork.innerHTML = site.scene;
+        elements.nodeHint.textContent = `Click to ${site.actionVerb} the ${site.nodeName}`;
+        elements.resourceNode.setAttribute(
+          "aria-label",
+          `${capitalize(site.actionVerb)} the ${site.nodeName} to gather ${RESOURCE_DEFS[site.raw].name}`
+        );
+        lastRenderedSite = site.id;
+      }
+
+      function renderSiteRates() {
+        const site = getActiveSite();
+        const clickYield = getManualYield(site.id, false);
+        const workerRate = getWorkerRate(site.id);
+        const critChance = getCriticalChance() * 100;
+
+        elements.clickYield.textContent = `${formatNumber(clickYield)} ${resourceWord(site.raw, clickYield)} / click`;
+        elements.workerRate.textContent = `${formatNumber(workerRate)} / sec`;
+        elements.criticalRate.textContent = `${formatNumber(critChance)}%`;
+      }
+
+      function renderNextUnlock() {
+        const next = getNextLockedSite();
+        elements.nextUnlockCard.classList.toggle("complete", !next);
+
+        if (!next) {
+          elements.nextUnlockTitle.textContent = "Frontier fully mapped";
+          elements.nextUnlockCost.textContent = "Grow the economy, earn Renown, and found a stronger settlement.";
+          elements.nextUnlockButton.textContent = "Complete";
+          elements.nextUnlockButton.disabled = true;
+          return;
+        }
+
+        const affordable = canPayCosts(next.unlockCosts);
+        elements.nextUnlockTitle.textContent = `Next site: ${next.name}`;
+        elements.nextUnlockCost.textContent = formatCostList(next.unlockCosts);
+        elements.nextUnlockButton.textContent = affordable ? "Unlock" : "Need Resources";
+        elements.nextUnlockButton.disabled = !affordable;
+      }
+
+      function renderResourceLedger() {
+        for (const resourceId of RESOURCE_ORDER) {
+          const valueElement = document.getElementById(`resource-value-${resourceId}`);
+          const tile = document.getElementById(`resource-tile-${resourceId}`);
+          if (!valueElement || !tile) continue;
+
+          valueElement.textContent = formatNumber(state.resources[resourceId]);
+          const site = getSiteForResource(resourceId);
+          tile.classList.toggle("locked", site ? !state.unlocked[site.id] : false);
+        }
+      }
+
+      function renderWorkshop() {
+        const site = getActiveSite();
+        const inputResource = RESOURCE_DEFS[site.raw];
+        const outputResource = RESOURCE_DEFS[site.processed];
+        const outputPerBatch = site.recipe.output * getRefinedYieldMultiplier();
+        const availableBatches = Math.floor((state.resources[site.raw] + EPSILON) / site.recipe.input);
+        const processorRate = getProcessorBatchRate(site.id);
+
+        elements.workshopTitle.textContent = site.workshopName;
+        elements.workshopDescription.textContent = site.workshopDescription;
+        elements.processorRate.textContent = `${formatNumber(processorRate)} batches / sec`;
+
+        elements.recipeInputIcon.className = `resource-icon ${inputResource.tone}`;
+        elements.recipeInputIcon.innerHTML = inputResource.icon;
+        elements.recipeInputLabel.textContent = inputResource.name;
+        elements.recipeInputAmount.textContent = `${formatNumber(site.recipe.input)} ${resourceWord(site.raw, site.recipe.input)}`;
+
+        elements.recipeOutputIcon.className = `resource-icon ${outputResource.tone}`;
+        elements.recipeOutputIcon.innerHTML = outputResource.icon;
+        elements.recipeOutputLabel.textContent = outputResource.name;
+        elements.recipeOutputAmount.textContent = `${formatNumber(outputPerBatch)} ${resourceWord(site.processed, outputPerBatch)}`;
+
+        elements.processOneButton.disabled = availableBatches < 1;
+        elements.processMaxButton.disabled = availableBatches < 1;
+        elements.processOneButton.textContent = "Process 1 Batch";
+        elements.processMaxButton.textContent = availableBatches > 0
+          ? `Process ${formatNumber(availableBatches)} ${availableBatches === 1 ? "Batch" : "Batches"}`
+          : "Process Maximum";
+      }
+
+      function renderFeast() {
+        const remainingMs = Math.max(0, state.feastUntil - Date.now());
+        const active = remainingMs > 0;
+        const canAfford = state.resources.meals + EPSILON >= FEAST_COST;
+
+        elements.feastButton.disabled = !canAfford;
+        elements.feastButton.textContent = active ? "Extend with 10 Meals" : "Use 10 Meals";
+        elements.feastStatus.textContent = active
+          ? `Production x1.5 active for ${formatDuration(Math.ceil(remainingMs / 1000))}. Each feast adds 2 minutes.`
+          : "Spend 10 Meals for 2 minutes of +50% production.";
+      }
+
+      function renderMarkets() {
+        let totalProcessedValue = 0;
+        const caravanUnlocked = state.globalUpgrades.caravan > 0;
+        const caravanRate = getCaravanRate();
+
+        for (const site of SITES) {
+          const row = document.getElementById(`market-row-${site.id}`);
+          const summary = document.getElementById(`market-summary-${site.id}`);
+          const rawButton = document.getElementById(`sell-raw-${site.id}`);
+          const processedButton = document.getElementById(`sell-processed-${site.id}`);
+          const autoButton = document.getElementById(`auto-sell-${site.id}`);
+          if (!row || !summary || !rawButton || !processedButton || !autoButton) continue;
+
+          const unlocked = state.unlocked[site.id];
+          row.hidden = !unlocked;
+          if (!unlocked) continue;
+
+          const rawAmount = state.resources[site.raw];
+          const processedAmount = state.resources[site.processed];
+          const rawSale = rawAmount * getRawSalePrice(site.id);
+          const processedSale = processedAmount * getProcessedSalePrice(site.id);
+          totalProcessedValue += processedSale;
+
+          summary.textContent = `${formatNumber(rawAmount)} ${RESOURCE_DEFS[site.raw].name} / ${formatNumber(processedAmount)} ${RESOURCE_DEFS[site.processed].name}`;
+          rawButton.textContent = `Raw: ${formatNumber(rawSale)} G`;
+          processedButton.textContent = `Refined: ${formatNumber(processedSale)} G`;
+          rawButton.disabled = rawAmount <= EPSILON;
+          processedButton.disabled = processedAmount <= EPSILON;
+
+          autoButton.disabled = !caravanUnlocked;
+          autoButton.classList.toggle("active", caravanUnlocked && state.autoSell[site.id]);
+          autoButton.textContent = caravanUnlocked && state.autoSell[site.id] ? "On" : "Auto";
+          autoButton.title = caravanUnlocked
+            ? `${state.autoSell[site.id] ? "Pause" : "Enable"} auto-selling at ${formatNumber(caravanRate)} refined goods per second`
+            : "Purchase Trade Caravans in Global Upgrades";
+        }
+
+        elements.sellAllProcessedButton.disabled = totalProcessedValue <= EPSILON;
+        elements.sellAllProcessedButton.textContent = totalProcessedValue > EPSILON
+          ? `Sell All Refined Goods for ${formatNumber(totalProcessedValue)} Gold`
+          : "Sell All Refined Goods";
+      }
+
+      function renderSidePanel() {
+        const settlementActive = state.settings.sideTab === "settlement";
+
+        elements.shopView.hidden = settlementActive;
+        elements.settlementView.hidden = !settlementActive;
+        elements.shopPanelTab.classList.toggle("active", !settlementActive);
+        elements.settlementPanelTab.classList.toggle("active", settlementActive);
+        elements.shopPanelTab.setAttribute("aria-selected", String(!settlementActive));
+        elements.settlementPanelTab.setAttribute("aria-selected", String(settlementActive));
+
+        elements.sidePanelKicker.textContent = settlementActive ? "The Settlement" : "The Shop";
+        elements.shopTitle = elements.shopTitle || document.getElementById("shop-title");
+        elements.shopTitle.textContent = settlementActive ? "Build a Living Frontier" : "Tools, Labor & Research";
+        elements.sidePanelChip.textContent = settlementActive ? "No gameplay effect" : "x1.15 cost";
+      }
+
+      function renderSettlement() {
+        const tier = getSettlementTier();
+        const tierDefinition = SETTLEMENT_TIERS[tier];
+        const nextTier = tier < SETTLEMENT_MAX_LEVEL ? SETTLEMENT_TIERS[tier + 1] : null;
+        const completedThisTier = tier < SETTLEMENT_MAX_LEVEL
+          ? SETTLEMENT_DISTRICTS.filter((district) => state.settlement.districts[district.id] > tier).length
+          : SETTLEMENT_DISTRICTS.length;
+        const progressPercent = tier < SETTLEMENT_MAX_LEVEL
+          ? completedThisTier / SETTLEMENT_DISTRICTS.length * 100
+          : 100;
+
+        elements.settlementStageName.textContent = tierDefinition.name;
+        elements.settlementStageIndex.textContent = `Tier ${tier}`;
+        elements.settlementStageDescription.textContent = tierDefinition.description;
+        elements.settlementSceneLabel.textContent = tierDefinition.name;
+        elements.settlementProjectsSummary.textContent = tier < SETTLEMENT_MAX_LEVEL
+          ? `${completedThisTier} / ${SETTLEMENT_DISTRICTS.length} projects toward ${nextTier.name}`
+          : "All districts fully developed";
+        elements.settlementNextLabel.textContent = nextTier
+          ? `Next tier: ${nextTier.name}`
+          : "Final tier reached";
+        elements.settlementProgressText.textContent = tier < SETTLEMENT_MAX_LEVEL
+          ? `${completedThisTier} / ${SETTLEMENT_DISTRICTS.length} projects`
+          : "Complete";
+        elements.settlementProgressFill.style.width = `${progressPercent}%`;
+
+        elements.settlementArtwork.innerHTML = buildSettlementSceneSvg(state.settlement.districts, tier);
+        elements.settlementScene.setAttribute("aria-label", `Visual preview of the ${tierDefinition.name}`);
+
+        elements.settlementTierTrack.innerHTML = SETTLEMENT_TIERS.map((definition, index) => {
+          const classNames = ["settlement-tier-chip"];
+          if (index < tier) classNames.push("complete");
+          if (index === tier) classNames.push("current");
+          return `<span class="${classNames.join(" ")}">${definition.name}</span>`;
+        }).join("");
+
+        for (const district of SETTLEMENT_DISTRICTS) {
+          const level = state.settlement.districts[district.id];
+          const card = document.getElementById(`settlement-project-${district.id}`);
+          const levelElement = document.getElementById(`settlement-level-${district.id}`);
+          const copyElement = document.getElementById(`settlement-copy-${district.id}`);
+          const costsElement = document.getElementById(`settlement-costs-${district.id}`);
+          const buildButton = document.getElementById(`settlement-build-${district.id}`);
+          if (!card || !levelElement || !copyElement || !costsElement || !buildButton) continue;
+
+          const awaitingOtherDistricts = tier < SETTLEMENT_MAX_LEVEL && level > tier;
+          const canAdvance = tier < SETTLEMENT_MAX_LEVEL && level === tier;
+          const targetLevel = Math.min(SETTLEMENT_MAX_LEVEL, tier + 1);
+          const costs = SETTLEMENT_COSTS[district.id][targetLevel] || null;
+          const affordable = canAdvance && canPayCosts(costs);
+          const milestone = district.milestones[level] || district.milestones[district.milestones.length - 1];
+          const nextMilestone = district.milestones[targetLevel] || milestone;
+
+          levelElement.textContent = `Lv. ${level}`;
+          card.classList.toggle("waiting", awaitingOtherDistricts || tier >= SETTLEMENT_MAX_LEVEL);
+          card.classList.toggle("affordable", affordable);
+
+          if (tier >= SETTLEMENT_MAX_LEVEL) {
+            copyElement.innerHTML = `<strong>${milestone}.</strong> ${district.description}`;
+            costsElement.innerHTML = '<span class="settlement-cost-chip">Fully developed</span>';
+            buildButton.textContent = "Complete";
+            buildButton.disabled = true;
+            buildButton.title = "This district has reached the Superpower tier.";
+          } else if (awaitingOtherDistricts) {
+            copyElement.innerHTML = `<strong>${milestone} complete.</strong> Finish the other districts to establish the ${SETTLEMENT_TIERS[targetLevel].name}.`;
+            costsElement.innerHTML = '<span class="settlement-cost-chip">Project built</span>';
+            buildButton.textContent = "Built";
+            buildButton.disabled = true;
+            buildButton.title = "This project is complete for the current tier.";
+          } else {
+            copyElement.innerHTML = `<strong>Next: ${nextMilestone}.</strong> ${district.description}`;
+            costsElement.innerHTML = renderSettlementCostChips(costs);
+            buildButton.textContent = affordable ? "Build" : "Need resources";
+            buildButton.disabled = !affordable;
+            buildButton.title = affordable
+              ? `Build ${nextMilestone} for the ${SETTLEMENT_TIERS[targetLevel].name}.`
+              : `Requires ${formatCostList(costs)}.`;
+          }
+        }
+      }
+
+      function renderSettlementCostChips(costs) {
+        if (!costs) return "";
+        return Object.entries(costs).map(([resourceId, required]) => {
+          const current = state.resources[resourceId] || 0;
+          const affordable = current + EPSILON >= required;
+          const definition = resourceId === "gold"
+            ? { name: "Gold", icon: ICONS.gold }
+            : RESOURCE_DEFS[resourceId];
+          return `
+            <span class="settlement-cost-chip${affordable ? "" : " lacking"}" title="${formatNumber(current)} ${definition.name} available" aria-label="${formatNumber(required)} ${definition.name} required; ${formatNumber(current)} available">
+              ${definition.icon}
+              <span>${formatNumber(required)}</span>
+            </span>
+          `;
+        }).join("");
+      }
+
+      function buildSettlementSceneSvg(levels, tier) {
+        const homes = levels.homes;
+        const works = levels.works;
+        const civic = levels.civic;
+        const homeMarkup = [];
+        const worksMarkup = [];
+        const skylineMarkup = [];
+        const windowGlow = tier >= 6 ? "#fff1a8" : "#f6d784";
+        const nightOpacity = tier >= 8 ? 0.22 : tier >= 6 ? 0.1 : 0;
+
+        if (tier >= 4) {
+          const skylineCount = Math.min(13, 4 + tier);
+          for (let index = 0; index < skylineCount; index += 1) {
+            const width = 25 + (index % 3) * 7;
+            const height = 44 + ((index * 19 + tier * 13) % 82);
+            const x = 20 + index * 48;
+            const y = 260 - height;
+            skylineMarkup.push(`
+              <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${tier >= 6 ? 4 : 2}" fill="${tier >= 6 ? "#55757a" : "#6e8279"}" opacity=".34"/>
+              <rect x="${x + 6}" y="${y + 10}" width="4" height="5" rx="1" fill="${windowGlow}" opacity=".55"/>
+              <rect x="${x + 15}" y="${y + 22}" width="4" height="5" rx="1" fill="${windowGlow}" opacity=".45"/>
+            `);
+          }
+        }
+
+        if (homes > 0) {
+          const homeCount = Math.min(11, homes + 3);
+          for (let index = 0; index < homeCount; index += 1) {
+            const row = index >= 6 ? 1 : 0;
+            const column = row ? index - 6 : index;
+            const width = homes >= 5 ? 36 : 31;
+            const height = 31 + homes * 6 + (index % 3) * 5;
+            const x = 25 + column * 43 + row * 18;
+            const baseY = row ? 274 : 300;
+            const y = baseY - height;
+            const fill = homes >= 6 ? "#78969a" : homes >= 3 ? "#d1b089" : "#c58c5d";
+            const roof = homes >= 4
+              ? `<rect x="${x - 2}" y="${y - 5}" width="${width + 4}" height="7" rx="2" fill="#536b66"/>`
+              : `<path d="M${x - 4} ${y + 4}  ${x + width / 2} ${y - 13} ${x + width + 4} ${y + 4}Z" fill="#7d5231"/>`;
+            homeMarkup.push(`
+              <g>
+                <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${homes >= 5 ? 4 : 2}" fill="${fill}"/>
+                ${roof}
+                <rect x="${x + width / 2 - 4}" y="${baseY - 18}" width="8" height="18" rx="2" fill="#654228"/>
+                <rect x="${x + 6}" y="${y + 10}" width="7" height="7" rx="1" fill="${windowGlow}" opacity=".88"/>
+                <rect x="${x + width - 13}" y="${y + 10}" width="7" height="7" rx="1" fill="${windowGlow}" opacity=".75"/>
+                ${homes >= 5 ? `<rect x="${x + 6}" y="${y + 24}" width="7" height="7" rx="1" fill="${windowGlow}" opacity=".62"/>` : ""}
+              </g>
+            `);
+          }
+        }
+
+        if (works > 0) {
+          const buildingCount = Math.min(8, works + 1);
+          for (let index = 0; index < buildingCount; index += 1) {
+            const row = index >= 4 ? 1 : 0;
+            const column = row ? index - 4 : index;
+            const width = works >= 5 ? 40 : 35;
+            const height = 38 + works * 8 + (index % 3) * 7;
+            const x = 432 + column * 47 - row * 15;
+            const baseY = row ? 278 : 302;
+            const y = baseY - height;
+            const fill = works >= 6 ? "#55737f" : works >= 3 ? "#71808a" : "#89958f";
+            worksMarkup.push(`
+              <g>
+                <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${works >= 5 ? 4 : 2}" fill="${fill}"/>
+                <rect x="${x + 5}" y="${y + 10}" width="${width - 10}" height="8" rx="2" fill="#c9d8d9" opacity=".58"/>
+                <rect x="${x + 6}" y="${y + 25}" width="7" height="7" rx="1" fill="${windowGlow}" opacity=".76"/>
+                <rect x="${x + width - 13}" y="${y + 25}" width="7" height="7" rx="1" fill="${windowGlow}" opacity=".62"/>
+                ${works >= 2 && index % 2 === 0 ? `<rect x="${x + width - 9}" y="${y - 24}" width="7" height="26" rx="2" fill="#53606a"/><path d="M${x + width - 6} ${y - 25}c-8-9 4-13-4-22 15 7 2 16 10 22Z" fill="#d7e0dd" opacity=".5"/>` : ""}
+              </g>
+            `);
+          }
+        }
+
+        let civicMarkup = "";
+        if (civic === 0) {
+          civicMarkup = `
+            <path d="M282 294 320 249l38 45h-76Z" fill="#dfc4aa"/>
+            <path d="M320 249v45" stroke="#7d5231" stroke-width="4"/>
+            <path d="M286 294h68" stroke="#654228" stroke-width="7" stroke-linecap="round"/>
+            <circle cx="320" cy="304" r="8" fill="#e5b84c"/>
+            <path d="M320 295c-8 5-9 14 0 18 9-4 8-13 0-18Z" fill="#e77d45"/>
+          `;
+        } else {
+          const width = 74 + civic * 8;
+          const height = 54 + civic * 13;
+          const x = 320 - width / 2;
+          const y = 300 - height;
+          const civicFill = civic >= 7 ? "#d7e3e2" : civic >= 4 ? "#d7c69e" : "#dfc4aa";
+          const roofMarkup = civic < 4
+            ? `<path d="M${x - 9} ${y + 7} 320 ${y - 20} ${x + width + 9} ${y + 7}Z" fill="#7d5231"/>`
+            : civic < 7
+              ? `<path d="M${x + width * 0.18} ${y + 4}c7-32 ${width * 0.57}-32 ${width * 0.64} 0Z" fill="#7d9a8f"/><rect x="${x + width * 0.18}" y="${y + 2}" width="${width * 0.64}" height="8" fill="#617b71"/>`
+              : `<path d="M${320 - width * 0.3} ${y + 5} 320 ${y - 31} ${320 + width * 0.3} ${y + 5}Z" fill="#53766d"/><rect x="${320 - width * 0.34}" y="${y + 2}" width="${width * 0.68}" height="8" rx="3" fill="#41645b"/>`;
+          civicMarkup = `
+            <g>
+              <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${civic >= 5 ? 6 : 3}" fill="${civicFill}"/>
+              ${roofMarkup}
+              <rect x="${320 - 9}" y="${300 - 30}" width="18" height="30" rx="3" fill="#654228"/>
+              <rect x="${x + 12}" y="${y + 18}" width="10" height="11" rx="2" fill="${windowGlow}" opacity=".88"/>
+              <rect x="${x + width - 22}" y="${y + 18}" width="10" height="11" rx="2" fill="${windowGlow}" opacity=".78"/>
+              ${civic >= 3 ? `<circle cx="320" cy="${y + 27}" r="11" fill="#f6efd7" stroke="#95643d" stroke-width="3"/><path d="M320 ${y + 27}v-6m0 6 5 3" stroke="#7d5231" stroke-width="2" stroke-linecap="round"/>` : ""}
+              ${civic >= 5 ? `<rect x="315" y="${y - 40}" width="10" height="42" rx="3" fill="#536b66"/><path d="M320 ${y - 40}v-22" stroke="#536b66" stroke-width="4"/><path d="M320 ${y - 62}h28l-9 8 9 8h-28Z" fill="#e5b84c"/>` : ""}
+              ${civic >= 8 ? `<path d="M320 ${y - 66} 313 ${y - 83}h14Z" fill="#d9f2f4"/><circle cx="320" cy="${y - 87}" r="5" fill="#fff1c9"/>` : ""}
+            </g>
+          `;
+        }
+
+        const transitMarkup = tier >= 5
+          ? `<path d="M18 238c138-30 226-25 318 3s179 29 286-4" fill="none" stroke="#dde7e4" stroke-width="9" opacity=".8"/><path d="M18 238c138-30 226-25 318 3s179 29 286-4" fill="none" stroke="#60766f" stroke-width="2" stroke-dasharray="10 9" opacity=".75"/>`
+          : "";
+        const towerLights = tier >= 7
+          ? `<g fill="#fff1a8"><circle cx="86" cy="84" r="2"/><circle cx="544" cy="66" r="2"/><circle cx="594" cy="116" r="2"/><circle cx="178" cy="58" r="2"/></g>`
+          : "";
+
+        return `
+          <svg viewBox="0 0 640 360" role="img" aria-label="${SETTLEMENT_TIERS[tier].name} with developed homes, works, and civic landmarks">
+            <defs>
+              <linearGradient id="settlement-sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="${tier >= 8 ? "#8fb2bd" : tier >= 5 ? "#b8d7d4" : "#dbece5"}"/>
+                <stop offset="1" stop-color="${tier >= 8 ? "#d7d2b4" : "#f4f5dd"}"/>
+              </linearGradient>
+              <linearGradient id="settlement-ground" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#9fb996"/>
+                <stop offset=".5" stop-color="#b8c8a2"/>
+                <stop offset="1" stop-color="#95ae8f"/>
+              </linearGradient>
+            </defs>
+            <rect width="640" height="360" fill="url(#settlement-sky)"/>
+            <rect width="640" height="360" fill="#263c49" opacity="${nightOpacity}"/>
+            <circle cx="548" cy="58" r="27" fill="#fff1c9" opacity=".88"/>
+            <path d="M0 215c92-64 154-56 235 1 82-70 179-66 264 3 54-37 98-38 141-7v80H0Z" fill="#91ad94" opacity=".56"/>
+            <path d="M0 253c119-48 219-35 317 8 106-50 214-47 323-4v103H0Z" fill="url(#settlement-ground)"/>
+            ${skylineMarkup.join("")}
+            ${transitMarkup}
+            <path d="M284 360 307 245h26l23 115Z" fill="#d9d6c3" opacity=".96"/>
+            <path d="M310 360 316 247h8l6 113Z" fill="#f7f0d8" opacity=".84"/>
+            <path d="M0 317c125-16 223-15 315 3 101-20 210-20 325-2v42H0Z" fill="#7f9b7b"/>
+            <g opacity=".92">
+              <circle cx="18" cy="275" r="19" fill="#2f7758"/><rect x="15" y="277" width="6" height="23" fill="#7d5231"/>
+              <circle cx="612" cy="274" r="20" fill="#2a6f52"/><rect x="609" y="277" width="6" height="24" fill="#7d5231"/>
+              ${tier < 4 ? `<circle cx="236" cy="278" r="14" fill="#368263"/><rect x="233" y="280" width="6" height="18" fill="#7d5231"/><circle cx="397" cy="280" r="13" fill="#438b69"/><rect x="394" y="282" width="6" height="17" fill="#7d5231"/>` : ""}
+            </g>
+            ${homeMarkup.join("")}
+            ${worksMarkup.join("")}
+            ${civicMarkup}
+            ${towerLights}
+            ${tier >= 6 ? `<path d="M75 306h490" stroke="#e8dfbd" stroke-width="3" stroke-dasharray="4 12" opacity=".7"/>` : ""}
+          </svg>
+        `;
+      }
+
+      function renderShopToolbar() {
+        for (const button of elements.shopTabs.querySelectorAll("[data-shop-tab]")) {
+          button.classList.toggle("active", button.dataset.shopTab === state.settings.shopTab);
+        }
+        for (const button of elements.buyModes.querySelectorAll("[data-buy-mode]")) {
+          button.classList.toggle("active", button.dataset.buyMode === state.settings.buyMode);
+        }
+
+        if (state.settings.shopTab === "site") {
+          elements.shopContextTitle.textContent = `${getActiveSite().name} Upgrades`;
+          elements.shopContextMeta.textContent = "Effect x2 every 25 levels";
+        } else {
+          elements.shopContextTitle.textContent = "Frontier-Wide Research";
+          elements.shopContextMeta.textContent = `${formatNumber(getGlobalUpgradeLevelTotal())} levels owned`;
+        }
+      }
+
+      function renderShop() {
+        for (const entry of currentShopEntries) {
+          const key = getShopEntryKey(entry);
+          const level = getUpgradeLevel(entry);
+          const definition = entry.definition;
+          const card = document.getElementById(`upgrade-card-${key}`);
+          const levelElement = document.getElementById(`upgrade-level-${key}`);
+          const effectElement = document.getElementById(`upgrade-effect-${key}`);
+          const noteElement = document.getElementById(`upgrade-note-${key}`);
+          const buyButton = document.getElementById(`upgrade-buy-${key}`);
+          const buyLabel = document.getElementById(`upgrade-buy-label-${key}`);
+          const costElement = document.getElementById(`upgrade-cost-${key}`);
+          if (!card || !levelElement || !effectElement || !noteElement || !buyButton || !buyLabel || !costElement) continue;
+
+          const requirementMet = entry.scope === "site"
+            ? state.unlocked[entry.siteId]
+            : !definition.requiresSite || state.unlocked[definition.requiresSite];
+
+          const quote = getPurchaseQuote(definition.baseCost, level, state.settings.buyMode, state.resources.gold);
+          const canAfford = requirementMet && quote.count > 0 && state.resources.gold + EPSILON >= quote.cost;
+
+          levelElement.textContent = formatNumber(level);
+          card.classList.toggle("locked", !requirementMet);
+
+          if (entry.scope === "site") {
+            effectElement.innerHTML = `Now: ${getSiteUpgradeEffect(entry.siteId, entry.id, level)}<br><strong>Next: ${getSiteUpgradeEffect(entry.siteId, entry.id, level + 1)}</strong>`;
+            noteElement.textContent = `Next x2 milestone: Lv. ${getNextMilestoneLevel(level)}`;
+          } else {
+            effectElement.innerHTML = `Now: ${definition.effect(level)}<br><strong>Next: ${definition.effect(level + 1)}</strong>`;
+            noteElement.textContent = requirementMet
+              ? "Stacks with all other bonuses"
+              : `Requires ${SITE_BY_ID[definition.requiresSite].name}`;
+          }
+
+          const fixedCount = state.settings.buyMode === "max"
+            ? quote.count
+            : Number(state.settings.buyMode);
+          buyLabel.textContent = `Buy x${formatNumber(fixedCount)}`;
+          costElement.textContent = formatNumber(quote.cost);
+          buyButton.disabled = !canAfford;
+          buyButton.title = !requirementMet
+            ? `Unlock ${SITE_BY_ID[definition.requiresSite].name} first`
+            : canAfford
+              ? `Buy ${formatNumber(quote.count)} level${quote.count === 1 ? "" : "s"} for ${formatNumber(quote.cost)} Gold`
+              : `Need ${formatNumber(Math.max(0, quote.cost - state.resources.gold))} more Gold`;
+        }
+      }
+
+      function renderFooter() {
+        elements.saveState.classList.toggle("error", saveFailed);
+
+        if (saveFailed) {
+          elements.saveStatus.textContent = "Local saving is unavailable in this browser session";
+        } else if (!state.lastSaved) {
+          elements.saveStatus.textContent = "Not saved yet";
+        } else {
+          const secondsAgo = Math.max(0, Math.floor((Date.now() - state.lastSaved) / 1000));
+          elements.saveStatus.textContent = secondsAgo < 2
+            ? "Saved just now - progress stays on this device"
+            : secondsAgo < 60
+              ? `Saved ${secondsAgo}s ago - autosave every 10s`
+              : `Saved ${Math.floor(secondsAgo / 60)}m ago - autosave every 10s`;
+        }
+
+        const potential = getPotentialRenown();
+        elements.prestigeButton.disabled = potential < 1;
+        elements.prestigeButton.textContent = potential > 0
+          ? `New Settlement +${formatNumber(potential)} Renown`
+          : "New Settlement";
+      }
+
+      function renderProgressDialog() {
+        const stats = [
+          ["Manual clicks", state.stats.manualClicks],
+          ["Critical clicks", state.stats.criticalClicks],
+          ["Raw gathered", state.stats.lifetimeGathered],
+          ["Goods refined", state.stats.lifetimeProcessed],
+          ["Lifetime Gold", state.stats.lifetimeGold],
+          ["Run Gold", state.stats.runGold],
+          ["Upgrade levels", getTotalUpgradeLevels()],
+          ["Settlements", state.stats.prestiges]
+        ];
+
+        elements.statsGrid.innerHTML = stats.map(([label, value]) => `
+          <div class="stat-card">
+            <span>${label}</span>
+            <strong>${formatNumber(value)}</strong>
+          </div>
+        `).join("");
+
+        for (const achievement of ACHIEVEMENTS) {
+          const card = document.getElementById(`achievement-${achievement.id}`);
+          if (!card) continue;
+          const unlocked = state.achievements.includes(achievement.id);
+          card.classList.toggle("unlocked", unlocked);
+          const mark = card.querySelector(".achievement-mark");
+          if (mark) mark.textContent = unlocked ? "OK" : "?";
+        }
+
+        elements.achievementCount.textContent = `${state.achievements.length} / ${ACHIEVEMENTS.length} unlocked`;
+        const potential = getPotentialRenown();
+        elements.potentialRenownLabel.textContent = `+${formatNumber(potential)} Renown available`;
+        elements.dialogPrestigeButton.disabled = potential < 1;
+        elements.dialogPrestigeButton.textContent = potential > 0
+          ? `Found Settlement (+${formatNumber(potential)})`
+          : "Earn 1M Run Gold";
+      }
+
+      function selectSite(siteId) {
+        if (!state.unlocked[siteId] || !SITE_BY_ID[siteId]) return;
+        if (state.selectedSite === siteId) return;
+
+        state.selectedSite = siteId;
+        lastRenderedSite = null;
+
+        if (state.settings.shopTab === "site") {
+          buildShop();
+        }
+
+        setActivity(`Travelled to the ${SITE_BY_ID[siteId].name}. Manual clicks and workshop controls now target this site.`);
+        renderAll(true);
+      }
+
+      function unlockSite(siteId) {
+        const site = SITE_BY_ID[siteId];
+        if (!site || state.unlocked[siteId]) {
+          if (site) selectSite(siteId);
+          return;
+        }
+
+        if (!canPayCosts(site.unlockCosts)) {
+          showToast(`More resources are needed to unlock the ${site.name}.`, "error");
+          return;
+        }
+
+        payCosts(site.unlockCosts);
+        state.unlocked[siteId] = true;
+        state.selectedSite = siteId;
+        lastRenderedSite = null;
+
+        if (state.settings.shopTab === "site") buildShop();
+        checkAchievements(true);
+        showToast(`${site.name} unlocked. A new resource chain is now available.`);
+        setActivity(`${site.name} opened for business. Click the ${site.nodeName} to begin.`);
+        renderAll(true);
+      }
+
+      function handleResourceClick(event) {
+        const site = getActiveSite();
+        let amount = getManualYield(site.id);
+        const critical = Math.random() < getCriticalChance();
+
+        if (critical) {
+          amount *= 5;
+          state.stats.criticalClicks += 1;
+        }
+
+        addResource(site.raw, amount);
+        state.stats.manualClicks += 1;
+        state.stats.lifetimeGathered = safeAdd(state.stats.lifetimeGathered, amount);
+
+        animateNodeHit();
+        spawnFloatingGain(event, site.raw, amount, critical);
+        spawnResourceParticles(event, critical ? 7 : 4);
+        checkAchievements(true);
+        renderAll();
+      }
+
+      function processActiveSite(mode) {
+        const site = getActiveSite();
+        const available = Math.floor((state.resources[site.raw] + EPSILON) / site.recipe.input);
+        const batches = mode === "max" ? available : Math.min(1, available);
+        if (batches < 1) return;
+
+        const inputUsed = batches * site.recipe.input;
+        const outputMade = batches * site.recipe.output * getRefinedYieldMultiplier();
+
+        state.resources[site.raw] = Math.max(0, state.resources[site.raw] - inputUsed);
+        addResource(site.processed, outputMade);
+        state.stats.lifetimeProcessed = safeAdd(state.stats.lifetimeProcessed, outputMade);
+
+        setActivity(`Processed ${formatNumber(inputUsed)} ${RESOURCE_DEFS[site.raw].name} into ${formatNumber(outputMade)} ${RESOURCE_DEFS[site.processed].name}.`);
+        checkAchievements(true);
+        renderAll();
+      }
+
+      function hostFeast() {
+        if (state.resources.meals + EPSILON < FEAST_COST) return;
+        state.resources.meals = Math.max(0, state.resources.meals - FEAST_COST);
+        state.feastUntil = Math.max(Date.now(), state.feastUntil) + FEAST_DURATION_MS;
+        showToast("Workers' Feast active: all gathering and processing is 50% faster.");
+        setActivity("The frontier is well fed. Production is boosted by 50% while the feast lasts.");
+        renderAll();
+      }
+
+      function sellSiteResource(siteId, type) {
+        const site = SITE_BY_ID[siteId];
+        if (!site || !state.unlocked[siteId]) return;
+
+        const resourceId = type === "raw" ? site.raw : site.processed;
+        const amount = state.resources[resourceId];
+        if (amount <= EPSILON) return;
+
+        const price = type === "raw" ? getRawSalePrice(siteId) : getProcessedSalePrice(siteId);
+        const earnings = amount * price;
+        state.resources[resourceId] = 0;
+        earnGold(earnings);
+
+        setActivity(`Sold ${formatNumber(amount)} ${RESOURCE_DEFS[resourceId].name} for ${formatNumber(earnings)} Gold.`);
+        checkAchievements(true);
+        renderAll();
+      }
+
+      function sellAllProcessed() {
+        let totalEarnings = 0;
+        let totalGoods = 0;
+
+        for (const site of SITES) {
+          if (!state.unlocked[site.id]) continue;
+          const amount = state.resources[site.processed];
+          if (amount <= EPSILON) continue;
+          totalGoods += amount;
+          totalEarnings += amount * getProcessedSalePrice(site.id);
+          state.resources[site.processed] = 0;
+        }
+
+        if (totalEarnings <= EPSILON) return;
+        earnGold(totalEarnings);
+        setActivity(`Sold ${formatNumber(totalGoods)} refined goods for ${formatNumber(totalEarnings)} Gold.`);
+        checkAchievements(true);
+        renderAll();
+      }
+
+      function toggleAutoSell(siteId) {
+        if (state.globalUpgrades.caravan < 1) {
+          showToast("Purchase Trade Caravans in Global Upgrades first.", "error");
+          return;
+        }
+
+        state.autoSell[siteId] = !state.autoSell[siteId];
+        const site = SITE_BY_ID[siteId];
+        setActivity(`${site.name} caravan auto-selling ${state.autoSell[siteId] ? "enabled" : "paused"}.`);
+        renderAll();
+      }
+
+      function getSettlementTier() {
+        return Math.min(
+          SETTLEMENT_MAX_LEVEL,
+          ...SETTLEMENT_DISTRICTS.map((district) => state.settlement.districts[district.id])
+        );
+      }
+
+      function buildSettlementDistrict(districtId) {
+        const district = SETTLEMENT_DISTRICTS.find((entry) => entry.id === districtId);
+        if (!district) return;
+
+        const tierBefore = getSettlementTier();
+        const currentLevel = state.settlement.districts[districtId];
+        if (tierBefore >= SETTLEMENT_MAX_LEVEL || currentLevel !== tierBefore) return;
+
+        const targetLevel = tierBefore + 1;
+        const costs = SETTLEMENT_COSTS[districtId][targetLevel];
+        if (!canPayCosts(costs)) {
+          showToast(`More resources are needed for ${district.name}.`, "error");
+          return;
+        }
+
+        payCosts(costs);
+        state.settlement.districts[districtId] = targetLevel;
+        const tierAfter = getSettlementTier();
+        const milestone = district.milestones[targetLevel];
+
+        if (tierAfter > tierBefore) {
+          showToast(`Settlement advanced to ${SETTLEMENT_TIERS[tierAfter].name}.`);
+          setActivity(`The cosmetic settlement became a ${SETTLEMENT_TIERS[tierAfter].name}. Core production remains unchanged.`);
+        } else {
+          showToast(`${milestone} completed in ${district.name}.`);
+          setActivity(`${district.name} improved visually. This project grants no production or sale bonus.`);
+        }
+
+        renderAll();
+        animateSettlementBuild();
+        saveGame(false);
+      }
+
+      function animateSettlementBuild() {
+        elements.settlementScene.classList.remove("is-building");
+        void elements.settlementScene.offsetWidth;
+        elements.settlementScene.classList.add("is-building");
+        window.setTimeout(() => elements.settlementScene.classList.remove("is-building"), 560);
+      }
+
+      function buyUpgrade(scope, upgradeId, siteId) {
+        let definition;
+        let level;
+        let displayName;
+
+        if (scope === "site") {
+          const site = SITE_BY_ID[siteId];
+          if (!site || !state.unlocked[siteId] || !site.upgrades[upgradeId]) return;
+          definition = site.upgrades[upgradeId];
+          level = state.siteUpgrades[siteId][upgradeId];
+          displayName = definition.name;
+        } else {
+          definition = GLOBAL_BY_ID[upgradeId];
+          if (!definition) return;
+          if (definition.requiresSite && !state.unlocked[definition.requiresSite]) return;
+          level = state.globalUpgrades[upgradeId];
+          displayName = definition.name;
+        }
+
+        const quote = getPurchaseQuote(definition.baseCost, level, state.settings.buyMode, state.resources.gold);
+        if (quote.count < 1 || state.resources.gold + EPSILON < quote.cost) return;
+
+        state.resources.gold = Math.max(0, state.resources.gold - quote.cost);
+
+        if (scope === "site") {
+          state.siteUpgrades[siteId][upgradeId] += quote.count;
+        } else {
+          state.globalUpgrades[upgradeId] += quote.count;
+        }
+
+        showToast(`${displayName} gained ${formatNumber(quote.count)} level${quote.count === 1 ? "" : "s"}.`);
+        setActivity(`${displayName} upgraded for ${formatNumber(quote.cost)} Gold.`);
+        checkAchievements(true);
+        renderAll();
+      }
+
+      function gameTick() {
+        const now = Date.now();
+        let deltaSeconds = (now - lastTick) / 1000;
+        lastTick = now;
+
+        if (!Number.isFinite(deltaSeconds) || deltaSeconds <= 0) return;
+        deltaSeconds = Math.min(deltaSeconds, OFFLINE_CAP_SECONDS);
+
+        advanceGame(deltaSeconds, deltaSeconds > 5);
+        checkAchievements(true);
+        renderAll();
+      }
+
+      function advanceGame(seconds, offline = false) {
+        let gathered = 0;
+        let processed = 0;
+        let goldEarned = 0;
+
+        for (const site of SITES) {
+          if (!state.unlocked[site.id]) continue;
+          const amount = getWorkerRate(site.id, !offline) * seconds;
+          if (amount <= 0) continue;
+          addResource(site.raw, amount);
+          gathered += amount;
+          state.stats.lifetimeGathered = safeAdd(state.stats.lifetimeGathered, amount);
+        }
+
+        for (const site of SITES) {
+          if (!state.unlocked[site.id]) continue;
+          const capacity = getProcessorBatchRate(site.id, !offline) * seconds;
+          if (capacity <= 0 || state.resources[site.raw] <= EPSILON) continue;
+
+          const availableBatches = state.resources[site.raw] / site.recipe.input;
+          const batches = Math.min(capacity, availableBatches);
+          if (batches <= EPSILON) continue;
+
+          const inputUsed = batches * site.recipe.input;
+          const outputMade = batches * site.recipe.output * getRefinedYieldMultiplier();
+          state.resources[site.raw] = Math.max(0, state.resources[site.raw] - inputUsed);
+          addResource(site.processed, outputMade);
+          processed += outputMade;
+          state.stats.lifetimeProcessed = safeAdd(state.stats.lifetimeProcessed, outputMade);
+        }
+
+        const caravanRate = getCaravanRate();
+        if (caravanRate > 0) {
+          for (const site of SITES) {
+            if (!state.unlocked[site.id] || !state.autoSell[site.id]) continue;
+            const sellAmount = Math.min(state.resources[site.processed], caravanRate * seconds);
+            if (sellAmount <= EPSILON) continue;
+
+            state.resources[site.processed] = Math.max(0, state.resources[site.processed] - sellAmount);
+            const earnings = sellAmount * getProcessedSalePrice(site.id);
+            earnGold(earnings);
+            goldEarned += earnings;
+          }
+        }
+
+        return { gathered, processed, goldEarned };
+      }
+
+      function getManualYield(siteId) {
+        const level = state.siteUpgrades[siteId].tool;
+        const base = (1 + level) * getMilestoneMultiplier(level);
+        const manualMultiplier = 1 + state.globalUpgrades.pack * 0.1;
+        return base * manualMultiplier * getGlobalProductionMultiplier(true);
+      }
+
+      function getWorkerRate(siteId, includeFeast = true) {
+        if (!state.unlocked[siteId]) return 0;
+        const level = state.siteUpgrades[siteId].worker;
+        const base = level * getMilestoneMultiplier(level);
+        const foremanMultiplier = 1 + state.globalUpgrades.foreman * 0.1;
+        return base * foremanMultiplier * getGlobalProductionMultiplier(includeFeast);
+      }
+
+      function getProcessorBatchRate(siteId, includeFeast = true) {
+        if (!state.unlocked[siteId]) return 0;
+        const level = state.siteUpgrades[siteId].processor;
+        const base = level * 0.5 * getMilestoneMultiplier(level);
+        const engineeringMultiplier = 1 + state.globalUpgrades.engineering * 0.1;
+        return base * engineeringMultiplier * getGlobalProductionMultiplier(includeFeast);
+      }
+
+      function getGlobalProductionMultiplier(includeFeast = true) {
+        const renownMultiplier = 1 + state.renown * 0.1;
+        const achievementMultiplier = 1 + state.achievements.length * 0.02;
+        const feastMultiplier = includeFeast && state.feastUntil > Date.now() ? 1.5 : 1;
+        return renownMultiplier * achievementMultiplier * feastMultiplier;
+      }
+
+      function getRefinedYieldMultiplier() {
+        return 1 + state.globalUpgrades.waste * 0.05;
+      }
+
+      function getCriticalChance() {
+        return Math.min(0.5, state.globalUpgrades.luck * 0.02);
+      }
+
+      function getCaravanRate() {
+        const base = state.globalUpgrades.caravan * 0.5;
+        return base * (1 + state.globalUpgrades.logistics * 0.25);
+      }
+
+      function getSaleMultiplier() {
+        return (1 + state.globalUpgrades.market * 0.2) * (1 + state.renown * 0.1);
+      }
+
+      function getRawSalePrice(siteId) {
+        return SITE_BY_ID[siteId].rawValue * getSaleMultiplier();
+      }
+
+      function getProcessedSalePrice(siteId) {
+        return SITE_BY_ID[siteId].processedValue * getSaleMultiplier();
+      }
+
+      function getLegacyBonusPercent() {
+        const multiplier = (1 + state.renown * 0.1) * (1 + state.achievements.length * 0.02);
+        return (multiplier - 1) * 100;
+      }
+
+      function getMilestoneMultiplier(level) {
+        return Math.pow(2, Math.floor(level / 25));
+      }
+
+      function getNextMilestoneLevel(level) {
+        return (Math.floor(level / 25) + 1) * 25;
+      }
+
+      function getSiteUpgradeEffect(siteId, type, level) {
+        const site = SITE_BY_ID[siteId];
+        const milestone = getMilestoneMultiplier(level);
+
+        if (type === "tool") {
+          const amount = (1 + level) * milestone;
+          return `${formatNumber(amount)} base ${resourceWord(site.raw, amount)} / click`;
+        }
+        if (type === "worker") {
+          const amount = level * milestone;
+          return `${formatNumber(amount)} base ${RESOURCE_DEFS[site.raw].name} / sec`;
+        }
+        const amount = level * 0.5 * milestone;
+        return `${formatNumber(amount)} base batches / sec`;
+      }
+
+      function getPurchaseQuote(baseCost, currentLevel, mode, availableGold) {
+        if (mode === "max") {
+          let count = 0;
+          let total = 0;
+
+          while (count < 10_000) {
+            const nextCost = getLevelCost(baseCost, currentLevel + count);
+            if (!Number.isFinite(nextCost) || total + nextCost > availableGold + EPSILON) break;
+            total += nextCost;
+            count += 1;
+          }
+
+          return count > 0
+            ? { count, cost: total }
+            : { count: 0, cost: getLevelCost(baseCost, currentLevel) };
+        }
+
+        const count = Math.max(1, Number(mode) || 1);
+        let total = 0;
+        for (let index = 0; index < count; index += 1) {
+          total = safeAdd(total, getLevelCost(baseCost, currentLevel + index));
+        }
+        return { count, cost: total };
+      }
+
+      function getLevelCost(baseCost, level) {
+        const cost = Math.ceil(baseCost * Math.pow(COST_SCALE, level));
+        return Number.isFinite(cost) ? Math.min(cost, MAX_VALUE) : MAX_VALUE;
+      }
+
+      function getUpgradeLevel(entry) {
+        return entry.scope === "site"
+          ? state.siteUpgrades[entry.siteId][entry.id]
+          : state.globalUpgrades[entry.id];
+      }
+
+      function getShopEntryKey(entry) {
+        return entry.scope === "site"
+          ? `site-${entry.siteId}-${entry.id}`
+          : `global-${entry.id}`;
+      }
+
+      function getTotalSiteUpgradeLevels(type = null) {
+        let total = 0;
+        for (const site of SITES) {
+          if (type) {
+            total += state.siteUpgrades[site.id][type];
+          } else {
+            total += state.siteUpgrades[site.id].tool;
+            total += state.siteUpgrades[site.id].worker;
+            total += state.siteUpgrades[site.id].processor;
+          }
+        }
+        return total;
+      }
+
+      function getGlobalUpgradeLevelTotal() {
+        return Object.values(state.globalUpgrades).reduce((sum, value) => sum + value, 0);
+      }
+
+      function getTotalUpgradeLevels() {
+        return getTotalSiteUpgradeLevels() + getGlobalUpgradeLevelTotal();
+      }
+
+      function checkAchievements(announce = true) {
+        const unlockedSet = new Set(state.achievements);
+        let changed = false;
+
+        for (const achievement of ACHIEVEMENTS) {
+          if (unlockedSet.has(achievement.id)) continue;
+          if (!achievement.test()) continue;
+
+          state.achievements.push(achievement.id);
+          unlockedSet.add(achievement.id);
+          changed = true;
+
+          if (announce) {
+            showToast(`Achievement unlocked: ${achievement.name} (+2% production)`, "achievement");
+          }
+        }
+
+        return changed;
+      }
+
+      function getPotentialRenown() {
+        return Math.floor(Math.sqrt(Math.max(0, state.stats.runGold) / PRESTIGE_GOLD_BASE));
+      }
+
+      function foundNewSettlement() {
+        const gain = getPotentialRenown();
+        if (gain < 1) return;
+
+        const confirmed = window.confirm(
+          `Found a new settlement for +${formatNumber(gain)} Renown?\n\n` +
+          "Current resources, site unlocks, and upgrades will reset. Achievements, lifetime statistics, all Renown, and cosmetic Settlement progress are permanent."
+        );
+        if (!confirmed) return;
+
+        const previous = state;
+        const fresh = createDefaultState();
+        fresh.renown = safeAdd(previous.renown, gain);
+        fresh.achievements = [...previous.achievements];
+        fresh.settlement = {
+          districts: { ...previous.settlement.districts }
+        };
+        fresh.settings = { ...previous.settings, shopTab: "site" };
+        fresh.stats = {
+          ...previous.stats,
+          runGold: 0,
+          prestiges: previous.stats.prestiges + 1
+        };
+
+        state = fresh;
+        lastRenderedSite = null;
+        checkAchievements(true);
+        buildShop();
+
+        if (elements.progressDialog.open) elements.progressDialog.close();
+        saveGame(false);
+        renderAll(true);
+        showToast(`New settlement founded. Permanent Renown increased by ${formatNumber(gain)}.`);
+        setActivity("A new settlement begins with stronger permanent production and sale bonuses.");
+      }
+
+      function openProgressDialog() {
+        renderProgressDialog();
+        if (typeof elements.progressDialog.showModal === "function") {
+          elements.progressDialog.showModal();
+        } else {
+          elements.progressDialog.setAttribute("open", "");
+        }
+      }
+
+      function resetGame() {
+        const confirmed = window.confirm(
+          "Reset Tree Cutting Simulator: Frontier?\n\nThis permanently clears all resources, upgrades, achievements, Renown, and local progress in this browser."
+        );
+        if (!confirmed) return;
+
+        try {
+          localStorage.removeItem(SAVE_KEY);
+          localStorage.removeItem(LEGACY_SAVE_KEY);
+        } catch (error) {
+          saveFailed = true;
+        }
+
+        state = createDefaultState();
+        lastTick = Date.now();
+        lastRenderedSite = null;
+        elements.floatingLayer.replaceChildren();
+        buildShop();
+        renderAll(true);
+        saveGame(false);
+        showToast("Game reset. A fresh frontier is ready.");
+        setActivity("Start again in the forest by clicking the Ancient Pine.");
+      }
+
+      function canPayCosts(costs) {
+        if (!costs) return true;
+        for (const [resourceId, cost] of Object.entries(costs)) {
+          if ((state.resources[resourceId] || 0) + EPSILON < cost) return false;
+        }
+        return true;
+      }
+
+      function payCosts(costs) {
+        if (!costs) return;
+        for (const [resourceId, cost] of Object.entries(costs)) {
+          state.resources[resourceId] = Math.max(0, (state.resources[resourceId] || 0) - cost);
+        }
+      }
+
+      function formatCostList(costs) {
+        if (!costs) return "Free";
+        return Object.entries(costs).map(([resourceId, cost]) => {
+          const name = resourceId === "gold" ? "Gold" : resourceWord(resourceId, cost);
+          return `${formatNumber(cost)} ${name}`;
+        }).join(" + ");
+      }
+
+      function getNextLockedSite() {
+        return SITES.find((site) => !state.unlocked[site.id]) || null;
+      }
+
+      function getActiveSite() {
+        return SITE_BY_ID[state.selectedSite] || SITE_BY_ID.forest;
+      }
+
+      function getSiteForResource(resourceId) {
+        return SITES.find((site) => site.raw === resourceId || site.processed === resourceId) || null;
+      }
+
+      function addResource(resourceId, amount) {
+        if (!Number.isFinite(amount) || amount <= 0) return;
+        state.resources[resourceId] = safeAdd(state.resources[resourceId] || 0, amount);
+      }
+
+      function earnGold(amount) {
+        if (!Number.isFinite(amount) || amount <= 0) return;
+        state.resources.gold = safeAdd(state.resources.gold, amount);
+        state.stats.lifetimeGold = safeAdd(state.stats.lifetimeGold, amount);
+        state.stats.runGold = safeAdd(state.stats.runGold, amount);
+      }
+
+      function safeAdd(left, right) {
+        const value = Number(left) + Number(right);
+        if (!Number.isFinite(value)) return MAX_VALUE;
+        return Math.min(MAX_VALUE, Math.max(0, value));
+      }
+
+      function saveGame(announce = false) {
+        const savedAt = Date.now();
+        const snapshot = {
+          ...state,
+          resources: { ...state.resources },
+          unlocked: { ...state.unlocked },
+          siteUpgrades: Object.fromEntries(
+            Object.entries(state.siteUpgrades).map(([siteId, upgrades]) => [siteId, { ...upgrades }])
+          ),
+          globalUpgrades: { ...state.globalUpgrades },
+          autoSell: { ...state.autoSell },
+          settlement: {
+            districts: { ...state.settlement.districts }
+          },
+          achievements: [...state.achievements],
+          settings: { ...state.settings },
+          stats: { ...state.stats },
+          lastSaved: savedAt
+        };
+
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot));
+          state.lastSaved = savedAt;
+          saveFailed = false;
+          if (announce) showToast("Game saved locally.");
+        } catch (error) {
+          saveFailed = true;
+          if (announce) showToast("Local saving is unavailable in this browser session.", "error");
+        }
+
+        renderFooter();
+      }
+
+      function loadGame() {
+        let raw = null;
+
+        try {
+          raw = localStorage.getItem(SAVE_KEY);
+        } catch (error) {
+          saveFailed = true;
+          return null;
+        }
+
+        if (raw) {
+          try {
+            state = normalizeState(JSON.parse(raw));
+            const elapsed = Math.min(
+              Math.max(0, (Date.now() - state.lastSaved) / 1000),
+              OFFLINE_CAP_SECONDS
+            );
+            const report = advanceGame(elapsed, true);
+            return {
+              seconds: elapsed,
+              gathered: report.gathered,
+              processed: report.processed,
+              gold: report.goldEarned,
+              hadProduction: report.gathered > EPSILON || report.processed > EPSILON || report.goldEarned > EPSILON,
+              migrated: false
+            };
+          } catch (error) {
+            try {
+              localStorage.removeItem(SAVE_KEY);
+            } catch (storageError) {
+              saveFailed = true;
+            }
+            state = createDefaultState();
+            showToast("The frontier save could not be read, so a fresh game was started.", "error");
+            return null;
+          }
+        }
+
+        let legacyRaw = null;
+        try {
+          legacyRaw = localStorage.getItem(LEGACY_SAVE_KEY);
+        } catch (error) {
+          saveFailed = true;
+        }
+
+        if (legacyRaw) {
+          try {
+            state = migrateLegacyState(JSON.parse(legacyRaw));
+            return { migrated: true, seconds: 0, hadProduction: false };
+          } catch (error) {
+            state = createDefaultState();
+          }
+        }
+
+        return null;
+      }
+
+      function normalizeState(parsed) {
+        const clean = createDefaultState();
+
+        if (parsed && typeof parsed === "object") {
+          if (parsed.resources && typeof parsed.resources === "object") {
+            clean.resources.gold = sanitizeAmount(parsed.resources.gold);
+            for (const resourceId of RESOURCE_ORDER) {
+              clean.resources[resourceId] = sanitizeAmount(parsed.resources[resourceId]);
+            }
+          }
+
+          if (parsed.unlocked && typeof parsed.unlocked === "object") {
+            for (const site of SITES) {
+              clean.unlocked[site.id] = site.id === "forest" || Boolean(parsed.unlocked[site.id]);
+            }
+          }
+
+          let previousUnlocked = true;
+          for (const site of SITES) {
+            if (site.id === "forest") continue;
+            clean.unlocked[site.id] = previousUnlocked && clean.unlocked[site.id];
+            previousUnlocked = clean.unlocked[site.id];
+          }
+
+          if (parsed.siteUpgrades && typeof parsed.siteUpgrades === "object") {
+            for (const site of SITES) {
+              const source = parsed.siteUpgrades[site.id] || {};
+              clean.siteUpgrades[site.id].tool = sanitizeLevel(source.tool);
+              clean.siteUpgrades[site.id].worker = sanitizeLevel(source.worker);
+              clean.siteUpgrades[site.id].processor = sanitizeLevel(source.processor);
+            }
+          }
+
+          if (parsed.globalUpgrades && typeof parsed.globalUpgrades === "object") {
+            for (const upgrade of GLOBAL_UPGRADES) {
+              clean.globalUpgrades[upgrade.id] = sanitizeLevel(parsed.globalUpgrades[upgrade.id]);
+            }
+          }
+
+          if (parsed.autoSell && typeof parsed.autoSell === "object") {
+            for (const site of SITES) {
+              clean.autoSell[site.id] = Boolean(parsed.autoSell[site.id]);
+            }
+          }
+
+          if (parsed.settlement && typeof parsed.settlement === "object") {
+            const sourceDistricts = parsed.settlement.districts && typeof parsed.settlement.districts === "object"
+              ? parsed.settlement.districts
+              : {};
+            for (const district of SETTLEMENT_DISTRICTS) {
+              clean.settlement.districts[district.id] = Math.min(
+                SETTLEMENT_MAX_LEVEL,
+                sanitizeLevel(sourceDistricts[district.id])
+              );
+            }
+          }
+
+          const knownAchievements = new Set(ACHIEVEMENTS.map((achievement) => achievement.id));
+          clean.achievements = Array.isArray(parsed.achievements)
+            ? [...new Set(parsed.achievements.filter((id) => knownAchievements.has(id)))]
+            : [];
+
+          clean.renown = sanitizeLevel(parsed.renown);
+          clean.feastUntil = sanitizeTimestamp(parsed.feastUntil, 0);
+
+          if (parsed.settings && typeof parsed.settings === "object") {
+            clean.settings.shopTab = ["site", "global"].includes(parsed.settings.shopTab)
+              ? parsed.settings.shopTab
+              : "site";
+            clean.settings.buyMode = ["1", "10", "max"].includes(String(parsed.settings.buyMode))
+              ? String(parsed.settings.buyMode)
+              : "1";
+            clean.settings.sideTab = parsed.settings.sideTab === "settlement" ? "settlement" : "shop";
+          }
+
+          if (parsed.stats && typeof parsed.stats === "object") {
+            for (const key of Object.keys(clean.stats)) {
+              clean.stats[key] = sanitizeAmount(parsed.stats[key]);
+            }
+            clean.stats.prestiges = sanitizeLevel(parsed.stats.prestiges);
+          }
+
+          const selected = typeof parsed.selectedSite === "string" ? parsed.selectedSite : "forest";
+          clean.selectedSite = SITE_BY_ID[selected] && clean.unlocked[selected] ? selected : "forest";
+          clean.lastSaved = sanitizeTimestamp(parsed.lastSaved, Date.now());
+        }
+
+        return clean;
+      }
+
+      function migrateLegacyState(legacy) {
+        const migrated = createDefaultState();
+        migrated.resources.gold = sanitizeAmount(legacy.gold);
+        migrated.resources.logs = sanitizeAmount(legacy.logs);
+        migrated.resources.lumber = sanitizeAmount(legacy.lumber);
+
+        const upgrades = legacy.upgrades || {};
+        migrated.siteUpgrades.forest.tool = sanitizeLevel(upgrades.sharpAxe);
+        migrated.siteUpgrades.forest.worker = sanitizeLevel(upgrades.apprentice);
+        migrated.siteUpgrades.forest.processor = sanitizeLevel(upgrades.sawmill);
+        migrated.globalUpgrades.market = sanitizeLevel(upgrades.market);
+
+        const stats = legacy.stats || {};
+        migrated.stats.manualClicks = sanitizeAmount(stats.manualChops);
+        migrated.stats.lifetimeGathered = sanitizeAmount(stats.logsHarvested);
+        migrated.stats.lifetimeProcessed = sanitizeAmount(stats.lumberProcessed);
+        migrated.stats.lifetimeGold = Math.max(sanitizeAmount(stats.goldEarned), migrated.resources.gold);
+        migrated.stats.runGold = migrated.stats.lifetimeGold;
+        migrated.lastSaved = sanitizeTimestamp(legacy.lastSaved, Date.now());
+        return migrated;
+      }
+
+      function animateNodeHit() {
+        elements.resourceNode.classList.remove("is-hit");
+        void elements.resourceNode.offsetWidth;
+        elements.resourceNode.classList.add("is-hit");
+        window.setTimeout(() => elements.resourceNode.classList.remove("is-hit"), 250);
+      }
+
+      function getClickPosition(event) {
+        const rect = elements.resourceStage.getBoundingClientRect();
+        const hasCoordinates = event && Number.isFinite(event.clientX) && Number.isFinite(event.clientY) && (event.clientX !== 0 || event.clientY !== 0);
+        return {
+          x: hasCoordinates ? event.clientX - rect.left : rect.width * 0.5,
+          y: hasCoordinates ? event.clientY - rect.top : rect.height * 0.48
+        };
+      }
+
+      function spawnFloatingGain(event, resourceId, amount, critical) {
+        const position = getClickPosition(event);
+        const label = document.createElement("span");
+        label.className = `floating-gain${critical ? " critical" : ""}`;
+        label.style.left = `${position.x}px`;
+        label.style.top = `${position.y}px`;
+        label.textContent = `${critical ? "CRITICAL! " : ""}+${formatNumber(amount)} ${resourceWord(resourceId, amount)}`;
+        elements.floatingLayer.appendChild(label);
+        label.addEventListener("animationend", () => label.remove(), { once: true });
+      }
+
+      function spawnResourceParticles(event, count) {
+        const position = getClickPosition(event);
+        for (let index = 0; index < count; index += 1) {
+          const particle = document.createElement("span");
+          particle.className = "resource-particle";
+          particle.style.left = `${position.x}px`;
+          particle.style.top = `${position.y + 8}px`;
+          particle.style.setProperty("--particle-x", `${Math.round((Math.random() - 0.5) * 130)}px`);
+          particle.style.setProperty("--particle-y", `${Math.round(-28 - Math.random() * 78)}px`);
+          particle.style.setProperty("--particle-r", `${Math.round((Math.random() - 0.5) * 280)}deg`);
+          elements.floatingLayer.appendChild(particle);
+          particle.addEventListener("animationend", () => particle.remove(), { once: true });
+        }
+      }
+
+      function setActivity(message) {
+        elements.activityMessage.textContent = message;
+        window.clearTimeout(activityTimer);
+        activityTimer = window.setTimeout(() => {
+          elements.activityMessage.textContent = "Refine goods for premium value, automate every site, and prepare for the next settlement.";
+        }, 6_000);
+      }
+
+      function showToast(message, type = "success") {
+        const toast = document.createElement("div");
+        toast.className = `toast${type === "achievement" ? " achievement" : type === "error" ? " error" : ""}`;
+        toast.textContent = message;
+        elements.toastRegion.appendChild(toast);
+        window.setTimeout(() => toast.remove(), 3_750);
+      }
+
+      function sanitizeAmount(value) {
+        const number = Number(value);
+        if (!Number.isFinite(number) || number < 0) return 0;
+        return Math.min(number, MAX_VALUE);
+      }
+
+      function sanitizeLevel(value) {
+        const number = Number(value);
+        if (!Number.isFinite(number) || number < 0) return 0;
+        return Math.min(Math.floor(number), 10_000);
+      }
+
+      function sanitizeTimestamp(value, fallback = 0) {
+        const number = Number(value);
+        if (!Number.isFinite(number) || number < 0) return fallback;
+        return number;
+      }
+
+      function resourceWord(resourceId, amount) {
+        const resource = RESOURCE_DEFS[resourceId];
+        if (!resource) return resourceId;
+        return Math.abs(amount - 1) < EPSILON ? resource.singular : resource.name;
+      }
+
+      function pluralize(amount, singular) {
+        return Math.abs(amount - 1) < EPSILON ? singular : `${singular}s`;
+      }
+
+      function capitalize(value) {
+        return value ? value.charAt(0).toUpperCase() + value.slice(1) : "";
+      }
+
+      function formatDuration(seconds) {
+        const safeSeconds = Math.max(0, Math.floor(seconds));
+        if (safeSeconds < 60) return `${Math.max(1, safeSeconds)}s`;
+        if (safeSeconds < 3_600) {
+          const minutes = Math.floor(safeSeconds / 60);
+          const remainder = safeSeconds % 60;
+          return remainder > 0 ? `${minutes}m ${remainder}s` : `${minutes}m`;
+        }
+        const hours = Math.floor(safeSeconds / 3_600);
+        const minutes = Math.floor((safeSeconds % 3_600) / 60);
+        return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+      }
+
+      function formatNumber(value) {
+        const number = Number(value);
+        if (!Number.isFinite(number)) return "infinity";
+        if (Math.abs(number) < EPSILON) return "0";
+
+        const absolute = Math.abs(number);
+        if (absolute < 1_000) {
+          const digits = absolute >= 100 ? 0 : absolute >= 10 ? 1 : 2;
+          return number.toLocaleString(undefined, {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: Number.isInteger(number) ? 0 : digits
+          });
+        }
+
+        const suffixes = [
+          "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc",
+          "UDc", "DDc", "TDc", "QaDc", "QiDc", "SxDc", "SpDc", "OcDc", "NoDc", "Vg"
+        ];
+        const tier = Math.floor(Math.log10(absolute) / 3);
+
+        if (tier > 0 && tier <= suffixes.length) {
+          const scaled = number / Math.pow(1_000, tier);
+          const digits = Math.abs(scaled) >= 100 ? 0 : Math.abs(scaled) >= 10 ? 1 : 2;
+          return `${scaled.toFixed(digits).replace(/\.?0+$/, "")} ${suffixes[tier - 1]}`;
+        }
+
+        return number.toExponential(2).replace("+", "");
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initialize, { once: true });
+      } else {
+        initialize();
+      }
+    })();
+  </script>
+</body>
+</html>

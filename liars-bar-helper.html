@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Liar's Bar Helper</title>
+
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --panel: #1a1a1a;
+      --text: #eee;
+      --muted: #888;
+      --accent: #d4af37;
+      --danger: #c0392b;
+      --safe: #27ae60;
+      --border: #333;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    header h1 {
+      color: var(--accent);
+      font-size: 1.6rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .section h2 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    /* Buttons */
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.08s, opacity 0.15s;
+    }
+    button:active { transform: scale(0.96); }
+    button:hover { opacity: 0.85; }
+
+    .btn-primary { background: var(--accent); color: #111; }
+    .btn-secondary { background: #2a2a2a; color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-safe { background: var(--safe); color: white; }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    input, select {
+      background: #111;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+    }
+
+    /* Players grid */
+    .players {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .player-card {
+      background: #222;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      position: relative;
+    }
+    .player-card.eliminated { opacity: 0.35; }
+
+    .player-card .name {
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+
+    .player-card .chamber {
+      display: flex;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .player-card .chamber .slot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--muted);
+      background: transparent;
+    }
+
+    .player-card .chamber .slot.fired {
+      background: var(--muted);
+      border-color: var(--muted);
+    }
+
+    .player-card .chamber .slot.fatal {
+      background: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .player-card .chamber-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .player-card .card-actions {
+      margin-top: 10px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .player-card .card-actions button {
+      font-size: 0.75rem;
+      padding: 5px 10px;
+    }
+
+    /* Table display */
+    .table-value {
+      text-align: center;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--accent);
+      padding: 12px 0;
+    }
+
+    .table-buttons {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* Revolver section */
+    .revolver-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .trigger-btn {
+      background: var(--danger);
+      color: white;
+      font-size: 1.1rem;
+      padding: 14px 28px;
+      border-radius: 50px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .trigger-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .trigger-btn:hover::after { opacity: 1; }
+
+    .result-box {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 10px;
+      background: #111;
+      border: 1px solid var(--border);
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 600;
+      min-height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.3s, border-color 0.3s;
+    }
+
+    .result-box.bang {
+      background: #2a0a0a;
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .result-box.click {
+      background: #0a2a0a;
+      border-color: var(--safe);
+      color: var(--safe);
+    }
+
+    /* Animations */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      10% { transform: translateX(-4px) rotate(-1deg); }
+      20% { transform: translateX(4px) rotate(1deg); }
+      30% { transform: translateX(-4px) rotate(-0.5deg); }
+      40% { transform: translateX(4px) rotate(0.5deg); }
+      50% { transform: translateX(-2px); }
+      60% { transform: translateX(2px); }
+    }
+
+    @keyframes pulse-danger {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(192, 57, 43, 0); }
+      50% { box-shadow: 0 0 30px 10px rgba(192, 57, 43, 0.4); }
+    }
+
+    @keyframes flash-red {
+      0% { background: rgba(192, 57, 43, 0.3); }
+      100% { background: transparent; }
+    }
+
+    @keyframes fade-in-up {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .shake { animation: shake 0.5s ease-in-out; }
+    .pulse-danger { animation: pulse-danger 0.6s ease-in-out 2; }
+    .flash-red { animation: flash-red 0.8s ease-out; }
+    .fade-in { animation: fade-in-up 0.3s ease-out; }
+
+    /* Suspense overlay */
+    .suspense-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+
+    .suspense-overlay.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .suspense-overlay .cylinder {
+      width: 120px;
+      height: 120px;
+      border: 4px solid var(--accent);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      margin-bottom: 24px;
+      animation: spin-cylinder 1.2s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+    }
+
+    @keyframes spin-cylinder {
+      0% { transform: rotate(0deg); border-color: var(--accent); }
+      80% { transform: rotate(720deg); border-color: var(--accent); }
+      100% { transform: rotate(780deg); }
+    }
+
+    .suspense-overlay .suspense-text {
+      font-size: 1rem;
+      color: var(--muted);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    .suspense-overlay .result-text {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-top: 20px;
+      opacity: 0;
+    }
+
+    .suspense-overlay .result-text.show {
+      opacity: 1;
+      transition: opacity 0.2s;
+    }
+
+    .suspense-overlay .result-text.bang-text { color: var(--danger); }
+    .suspense-overlay .result-text.click-text { color: var(--safe); }
+
+    .suspense-overlay .dismiss-hint {
+      position: absolute;
+      bottom: 40px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      .players { grid-template-columns: 1fr 1fr; }
+      .btn-row { flex-direction: column; }
+      .btn-row button, .btn-row input, .btn-row select { width: 100%; }
+      .revolver-controls { flex-direction: column; }
+      .revolver-controls select { width: 100%; }
+      .trigger-btn { width: 100%; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header>
+      <h1>Liar's Bar</h1>
+    </header>
+
+    <!-- Table Section -->
+    <div class="section">
+      <h2>Table</h2>
+      <div class="table-value" id="tableDisplay">-</div>
+      <div class="table-buttons">
+        <button class="btn-primary" onclick="chooseRandomTable()">Random</button>
+        <button class="btn-secondary" onclick="setTable('Queens')">Queens</button>
+        <button class="btn-secondary" onclick="setTable('Kings')">Kings</button>
+        <button class="btn-secondary" onclick="setTable('Aces')">Aces</button>
+      </div>
+    </div>
+
+    <!-- Revolver Section -->
+    <div class="section" id="revolverSection">
+      <h2>Revolver</h2>
+      <div class="revolver-controls">
+        <select id="penaltyPlayerSelect"></select>
+        <button class="trigger-btn" onclick="pullTrigger()">Pull Trigger</button>
+      </div>
+      <div class="result-box" id="revolverResult">
+        <span>Select a player and pull the trigger.</span>
+      </div>
+    </div>
+
+    <!-- Players Section -->
+    <div class="section">
+      <h2>Players</h2>
+      <div class="btn-row" style="margin-bottom: 12px;">
+        <input id="playerNameInput" type="text" placeholder="Player name" style="flex:1; min-width: 140px;" />
+        <button class="btn-primary" onclick="addPlayer()">Add</button>
+        <button class="btn-secondary" onclick="addDefaultPlayers()">Default 4</button>
+        <button class="btn-danger" onclick="resetGame()">Reset</button>
+      </div>
+      <div id="playersContainer" class="players"></div>
+    </div>
+  </div>
+
+  <!-- Suspense Overlay -->
+  <div class="suspense-overlay" id="suspenseOverlay" onclick="dismissOverlay()">
+    <div class="cylinder" id="cylinder">?</div>
+    <div class="suspense-text" id="suspenseText">Spinning...</div>
+    <div class="result-text" id="overlayResult"></div>
+    <div class="dismiss-hint">Click anywhere to dismiss</div>
+  </div>
+
+  <script>
+    const tables = ["Queens", "Kings", "Aces"];
+    let players = [];
+    let currentTable = null;
+    let overlayTimeout = null;
+
+    // --- Audio synthesis (Web Audio API for sounds without external files) ---
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      return audioCtx;
+    }
+
+    function playClick() {
+      const ctx = getAudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(800, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.1);
+    }
+
+    function playBang() {
+      const ctx = getAudioCtx();
+      // Noise burst for gunshot
+      const bufferSize = ctx.sampleRate * 0.3;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 3);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.6, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(3000, ctx.currentTime);
+      filter.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.2);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start(ctx.currentTime);
+      noise.stop(ctx.currentTime + 0.3);
+
+      // Low thud
+      const osc = ctx.createOscillator();
+      const oscGain = ctx.createGain();
+      osc.connect(oscGain);
+      oscGain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(80, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(30, ctx.currentTime + 0.2);
+      oscGain.gain.setValueAtTime(0.5, ctx.currentTime);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.25);
+    }
+
+    function playTick() {
+      const ctx = getAudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(600, ctx.currentTime);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.03);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.03);
+    }
+
+    function playSurvive() {
+      const ctx = getAudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(400, ctx.currentTime);
+      osc.frequency.linearRampToValueAtTime(600, ctx.currentTime + 0.15);
+      gain.gain.setValueAtTime(0.2, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.2);
+    }
+
+    // --- State ---
+    function saveState() {
+      localStorage.setItem("liarsBarPlayers", JSON.stringify(players));
+      localStorage.setItem("liarsBarTable", currentTable || "");
+    }
+
+    function loadState() {
+      const saved = localStorage.getItem("liarsBarPlayers");
+      const savedTable = localStorage.getItem("liarsBarTable");
+      if (saved) {
+        players = JSON.parse(saved).map(p => ({
+          id: p.id,
+          name: p.name,
+          shots: p.shots || 0,
+          eliminated: p.eliminated || false
+        }));
+      }
+      if (savedTable) {
+        currentTable = savedTable;
+        document.getElementById("tableDisplay").textContent = currentTable;
+      }
+      renderPlayers();
+      renderPlayerSelect();
+    }
+
+    // --- Players ---
+    function addPlayer() {
+      const input = document.getElementById("playerNameInput");
+      const name = input.value.trim();
+      if (!name) return;
+      players.push({ id: Date.now(), name, shots: 0, eliminated: false });
+      input.value = "";
+      saveState();
+      renderPlayers();
+      renderPlayerSelect();
+    }
+
+    function addDefaultPlayers() {
+      if (players.length > 0 && !confirm("Replace current players?")) return;
+      players = ["Player 1", "Player 2", "Player 3", "Player 4"].map((name, i) => ({
+        id: Date.now() + i, name, shots: 0, eliminated: false
+      }));
+      saveState();
+      renderPlayers();
+      renderPlayerSelect();
+    }
+
+    function removePlayer(id) {
+      players = players.filter(p => p.id !== id);
+      saveState();
+      renderPlayers();
+      renderPlayerSelect();
+    }
+
+    function resetPlayer(id) {
+      const p = players.find(p => p.id === id);
+      if (!p) return;
+      p.shots = 0; p.eliminated = false;
+      saveState();
+      renderPlayers();
+      renderPlayerSelect();
+    }
+
+    function renderPlayers() {
+      const container = document.getElementById("playersContainer");
+      if (players.length === 0) {
+        container.innerHTML = '<p style="color:var(--muted); font-size:0.85rem;">No players yet.</p>';
+        return;
+      }
+      container.innerHTML = players.map(p => {
+        const slots = Array.from({length: 6}, (_, i) => {
+          if (p.eliminated && i === p.shots - 1) return '<div class="slot fatal"></div>';
+          if (i < p.shots) return '<div class="slot fired"></div>';
+          return '<div class="slot"></div>';
+        }).join('');
+        return `
+          <div class="player-card ${p.eliminated ? 'eliminated' : ''}">
+            <div class="name">${esc(p.name)}</div>
+            <div class="chamber">${slots}</div>
+            <div class="chamber-label">${p.eliminated ? 'Dead' : `${p.shots}/6 shots`}</div>
+            <div class="card-actions">
+              <button class="btn-secondary" onclick="resetPlayer(${p.id})">Reset</button>
+              <button class="btn-danger" onclick="removePlayer(${p.id})">Remove</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPlayerSelect() {
+      const select = document.getElementById("penaltyPlayerSelect");
+      const active = players.filter(p => !p.eliminated);
+      if (active.length === 0) {
+        select.innerHTML = '<option value="">No players</option>';
+        return;
+      }
+      select.innerHTML = active.map(p =>
+        `<option value="${p.id}">${esc(p.name)} (${p.shots}/6)</option>`
+      ).join('');
+    }
+
+    // --- Table ---
+    function chooseRandomTable() {
+      let next = tables[Math.floor(Math.random() * tables.length)];
+      if (tables.length > 1 && currentTable) {
+        while (next === currentTable) next = tables[Math.floor(Math.random() * tables.length)];
+      }
+      setTable(next);
+    }
+
+    function setTable(table) {
+      currentTable = table;
+      const el = document.getElementById("tableDisplay");
+      el.textContent = table;
+      el.classList.remove('fade-in');
+      void el.offsetWidth;
+      el.classList.add('fade-in');
+      saveState();
+    }
+
+    // --- Revolver with suspense ---
+    function pullTrigger() {
+      const player = getSelectedPlayer();
+      const resultBox = document.getElementById("revolverResult");
+
+      if (!player) {
+        resultBox.innerHTML = '<span>No active player selected.</span>';
+        resultBox.className = 'result-box';
+        return;
+      }
+
+      // 1 bullet, 6 chambers. If they've survived `shots` times, bullet is in one of the remaining chambers.
+      const remaining = 6 - player.shots;
+      const deadly = Math.random() < (1 / remaining);
+
+      showSuspense(player, remaining, deadly);
+    }
+
+    function showSuspense(player, remaining, deadly) {
+      const overlay = document.getElementById("suspenseOverlay");
+      const cylinder = document.getElementById("cylinder");
+      const suspenseText = document.getElementById("suspenseText");
+      const overlayResult = document.getElementById("overlayResult");
+
+      // Reset
+      overlayResult.className = 'result-text';
+      overlayResult.textContent = '';
+      suspenseText.textContent = `${player.name} \u2014 1 in ${remaining} chance...`;
+      cylinder.textContent = '?';
+      cylinder.style.animation = 'none';
+      void cylinder.offsetWidth;
+      cylinder.style.animation = '';
+
+      overlay.classList.add('active');
+
+      // Ticking sounds during suspense
+      const tickInterval = setInterval(() => playTick(), 200);
+
+      // Reveal after suspense
+      overlayTimeout = setTimeout(() => {
+        clearInterval(tickInterval);
+
+        if (deadly) {
+          playBang();
+          cylinder.textContent = '\u2620';
+          overlayResult.textContent = 'BANG';
+          overlayResult.className = 'result-text show bang-text';
+          applyResult(player, true);
+        } else {
+          playSurvive();
+          playClick();
+          cylinder.textContent = '\u2714';
+          overlayResult.textContent = 'CLICK';
+          overlayResult.className = 'result-text show click-text';
+          applyResult(player, false);
+        }
+      }, 1800);
+    }
+
+    function applyResult(player, deadly) {
+      const resultBox = document.getElementById("revolverResult");
+
+      if (deadly) {
+        player.shots += 1;
+        player.eliminated = true;
+        resultBox.innerHTML = `<span>${esc(player.name)} \u2014 BANG. Eliminated.</span>`;
+        resultBox.className = 'result-box bang';
+
+        // Shake the revolver section
+        const section = document.getElementById("revolverSection");
+        section.classList.add('shake');
+        setTimeout(() => section.classList.remove('shake'), 600);
+      } else {
+        player.shots += 1;
+        resultBox.innerHTML = `<span>${esc(player.name)} \u2014 Click. ${player.shots}/6 spent.</span>`;
+        resultBox.className = 'result-box click';
+      }
+
+      saveState();
+      renderPlayers();
+      renderPlayerSelect();
+    }
+
+    function dismissOverlay() {
+      document.getElementById("suspenseOverlay").classList.remove('active');
+      if (overlayTimeout) { clearTimeout(overlayTimeout); overlayTimeout = null; }
+    }
+
+
+    function getSelectedPlayer() {
+      const id = Number(document.getElementById("penaltyPlayerSelect").value);
+      return players.find(p => p.id === id && !p.eliminated);
+    }
+
+    function resetGame() {
+      if (!confirm("Reset everything?")) return;
+      players = [];
+      currentTable = null;
+      localStorage.removeItem("liarsBarPlayers");
+      localStorage.removeItem("liarsBarTable");
+      document.getElementById("tableDisplay").textContent = "-";
+      document.getElementById("revolverResult").innerHTML = '<span>Select a player and pull the trigger.</span>';
+      document.getElementById("revolverResult").className = 'result-box';
+      renderPlayers();
+      renderPlayerSelect();
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // Enter to add player
+    document.getElementById("playerNameInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") addPlayer();
+    });
+
+    loadState();
+  </script>
+</body>
+</html>

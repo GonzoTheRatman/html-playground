@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hungaroring — Qualifying</title>
+<style>
+:root{color-scheme:dark;--bg:#10151c;--panel:#1b2430;--muted:#9ba9b8;--accent:#e8edf2}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 25%,#202c38,#0d1218 70%);color:#f4f6f8;font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:22px}
+main{width:min(1180px,100%)}
+header{display:flex;align-items:end;justify-content:space-between;gap:20px;margin:0 0 14px}
+h1{font-size:clamp(22px,3vw,34px);letter-spacing:-.04em;margin:0}
+header p{color:var(--muted);margin:3px 0 0}
+.tag{border:1px solid #354354;border-radius:30px;padding:7px 12px;color:#c5d0da;font-size:12px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:14px}
+.gamebox,.panel{background:#151d27;border:1px solid #2c3948;border-radius:15px;box-shadow:0 16px 45px #0005;overflow:hidden}
+.gamebox{position:relative}
+.topbar{height:44px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;background:#1b2531;border-bottom:1px solid #2d3947;color:#aebbc8;font-size:12px}
+.topbar strong{color:#f5f7fa;letter-spacing:.08em}
+.canvaswrap{position:relative;background:#253b31}
+canvas{display:block;width:100%;height:auto;aspect-ratio:900/650}
+.overlay{position:absolute;left:14px;top:14px;display:flex;gap:8px;pointer-events:none}
+.hud{background:#101820dd;border:1px solid #ffffff24;border-radius:9px;padding:7px 10px;min-width:85px;backdrop-filter:blur(5px)}
+.hud small{display:block;color:#aebbc8;font-size:10px;text-transform:uppercase;letter-spacing:.1em}
+.hud b{font-size:19px;font-variant-numeric:tabular-nums}
+.flag{position:absolute;right:14px;top:14px;background:#101820dd;border:1px solid #ffffff24;border-radius:8px;padding:8px 11px;color:#e6edf3;font-size:11px;pointer-events:none;font-weight:600;letter-spacing:.04em}
+.flag.warn{border-color:#ff6b6b;color:#ff8f8f;background:#2a1215ee}
+.flag.good{border-color:#4ce09a;color:#6ef0b2}
+.bottom{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 14px;color:#aebbc8;font-size:12px}
+.bottom kbd{background:#293746;border:1px solid #415366;border-radius:4px;padding:2px 5px;color:#fff}
+aside{display:flex;flex-direction:column;gap:14px}
+.panel{padding:15px}
+.panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:#aebbc8;margin:0 0 12px}
+.sectors{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.sector{border-radius:8px;padding:9px 7px;background:#27313d;text-align:center;border:1px solid #3b4856;transition:all .2s}
+.sector small{display:block;font-size:10px;color:#c6d0da}
+.sector b{font-size:17px;font-variant-numeric:tabular-nums}
+.sector.yellow{background:#5a4b1d;border-color:#b99531}
+.sector.green{background:#164d36;border-color:#32b879}
+.sector.purple{background:#43245f;border-color:#a86be0}
+.sector.neutral{opacity:.65}
+.legend{display:flex;gap:10px;margin-top:10px;color:#aebbc8;font-size:10px;flex-wrap:wrap}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
+.laptime{display:flex;justify-content:space-between;align-items:baseline}
+.laptime strong{font-size:27px;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.laptime span{color:#aebbc8;font-size:11px}
+.delta{font-size:12px;margin-top:3px;color:#aebbc8}
+.delta.good{color:#58e09a}
+.delta.bad{color:#ff7777}
+.standings{display:flex;flex-direction:column;gap:8px}
+.driver{display:grid;grid-template-columns:23px 1fr auto;gap:8px;align-items:center;font-size:12px}
+.pos{color:#8f9eac;font-variant-numeric:tabular-nums}
+.drivername{display:flex;align-items:center;gap:7px}
+.swatch{width:4px;height:20px;border-radius:3px}
+.driver time{font-variant-numeric:tabular-nums;color:#dce4eb}
+.driver.me .drivername{font-weight:700;color:#fff}
+.status{font-size:11px;color:#aebbc8;margin-top:9px;min-height:15px}
+.actions{display:flex;gap:7px;margin-top:12px}
+.btn{flex:1;border:1px solid #415164;background:#273442;color:#f5f7fa;border-radius:8px;padding:9px 10px;font-weight:650;cursor:pointer}
+.btn:hover:not(:disabled){background:#344659}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.primary{background:#e5eaf0;color:#101820;border-color:#e5eaf0}
+.btn.primary:hover:not(:disabled){background:#fff}
+.help{color:#9eacb9;font-size:11px;line-height:1.55}
+.help strong{color:#e8edf2}
+@media(max-width:850px){.layout{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr}.panel:last-child{grid-column:1/-1}}
+@media(max-width:560px){body{padding:10px}.tag{display:none}aside{grid-template-columns:1fr}.panel:last-child{grid-column:auto}.overlay{transform:scale(.82);transform-origin:top left}}
+</style>
+</head>
+<body><main>
+<header>
+  <div>
+    <h1>HUNGARORING <span style="color:#8fa0af;font-weight:400">/ QUALIFYING</span></h1>
+    <p>Mogyoród, Hungary · 4.381 km · Hot-lap challenge</p>
+  </div>
+  <div class="tag">F1 ARCADE · SOLO + AI</div>
+</header>
+
+<div class="layout">
+  <section class="gamebox">
+    <div class="topbar">
+      <strong>FORMULA 1 · TIME TRIAL</strong>
+      <span id="speedo">0 KM/H</span>
+      <span id="session">SESSION READY</span>
+    </div>
+    <div class="canvaswrap">
+      <canvas id="game" width="900" height="650"></canvas>
+      <div class="overlay">
+        <div class="hud"><small>Lap</small><b id="lap">—</b></div>
+        <div class="hud"><small>Current</small><b id="current">0:00.000</b></div>
+        <div class="hud"><small>Best</small><b id="best">—</b></div>
+      </div>
+      <div class="flag" id="message">PRESS START TO QUALIFY</div>
+    </div>
+    <div class="bottom">
+      <span><kbd>W</kbd><kbd>↑</kbd> throttle &nbsp; <kbd>S</kbd><kbd>↓</kbd> brake &nbsp; <kbd>A</kbd><kbd>D</kbd><kbd>←</kbd><kbd>→</kbd> steer</span>
+      <span><kbd>SPACE</kbd> handbrake &nbsp;·&nbsp; <kbd>R</kbd> reset car</span>
+    </div>
+  </section>
+
+  <aside>
+    <section class="panel">
+      <h2>Sector timing</h2>
+      <div class="sectors">
+        <div class="sector neutral" id="s1"><small>S1</small><b>—</b></div>
+        <div class="sector neutral" id="s2"><small>S2</small><b>—</b></div>
+        <div class="sector neutral" id="s3"><small>S3</small><b>—</b></div>
+      </div>
+      <div class="legend">
+        <span><i class="dot" style="background:#f3c94e"></i>Slower</span>
+        <span><i class="dot" style="background:#4ce09a"></i>Personal best</span>
+        <span><i class="dot" style="background:#c58aff"></i>Session best</span>
+      </div>
+      <div class="status" id="sectorStatus">Complete sectors to set benchmark times.</div>
+    </section>
+
+    <section class="panel">
+      <h2>Qualifying result</h2>
+      <div class="laptime"><strong id="lastLap">—</strong><span>LAST LAP</span></div>
+      <div class="delta" id="lapDelta">Complete a lap to set a time.</div>
+      <div class="actions">
+        <button class="btn primary" id="start">Start session</button>
+        <button class="btn" id="reset">Reset</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Live timing · AI grid</h2>
+      <div class="standings" id="standings"></div>
+      <div class="status" id="aiStatus">5 AI drivers ready on the grid.</div>
+    </section>
+
+    <section class="panel">
+      <h2>How to drive</h2>
+      <div class="help"><strong>Keep all 4 wheels on track.</strong> Going onto the grass slows you down and invalidates your lap if you cut corners. Cross the chequered line after passing S1 and S2 to post a qualifying time.</div>
+    </section>
+  </aside>
+</div>
+</main>
+
+<script>
+(()=>{
+const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+const $ = id => document.getElementById(id);
+const W = 900, H = 650;
+
+// Hungaroring-inspired track waypoints
+const raw = [
+  [170,500],[115,465],[92,405],[105,340],[150,295],[205,278],[240,235],[225,175],
+  [260,120],[330,92],[405,105],[465,145],[520,130],[575,92],[655,100],[720,140],
+  [765,200],[750,260],[700,295],[675,345],[710,395],[775,420],[800,475],[765,525],
+  [700,548],[630,530],[585,490],[530,475],[480,510],[420,555],[350,565],[290,535],[240,515]
+];
+
+// Smooth Catmull-Rom spline interpolation for cleaner corners
+const pts = [];
+for (let i = 0; i < raw.length; i++) {
+  const p0 = raw[(i - 1 + raw.length) % raw.length];
+  const p1 = raw[i];
+  const p2 = raw[(i + 1) % raw.length];
+  const p3 = raw[(i + 2) % raw.length];
+  for (let j = 0; j < 8; j++) {
+    const t = j / 8, t2 = t * t, t3 = t2 * t;
+    const x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+    const y = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+    pts.push({ x, y });
+  }
+}
+
+const N = pts.length;
+const dist = [0];
+for (let i = 1; i <= N; i++) {
+  const a = pts[i - 1], b = pts[i % N];
+  dist[i] = dist[i - 1] + Math.hypot(b.x - a.x, b.y - a.y);
+}
+const total = dist[N];
+const TRACK_HALF_WIDTH = 43;
+
+function at(d) {
+  d = ((d % total) + total) % total;
+  let i = 0;
+  while (i < N - 1 && dist[i + 1] < d) i++;
+  const t = (d - dist[i]) / (dist[i + 1] - dist[i] || 1);
+  const a = pts[i], b = pts[(i + 1) % N];
+  return {
+    x: a.x + (b.x - a.x) * t,
+    y: a.y + (b.y - a.y) * t,
+    angle: Math.atan2(b.y - a.y, b.x - a.x),
+    i
+  };
+}
+
+// Find closest point on track centerline for any (x, y)
+function projectToTrack(x, y) {
+  let bestDistSq = Infinity, bestIdx = 0;
+  for (let i = 0; i < N; i++) {
+    const dx = x - pts[i].x, dy = y - pts[i].y;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < bestDistSq) {
+      bestDistSq = d2;
+      bestIdx = i;
+    }
+  }
+  const a = pts[bestIdx], b = pts[(bestIdx + 1) % N];
+  const abx = b.x - a.x, aby = b.y - a.y;
+  const len2 = abx * abx + aby * aby || 1;
+  const t = Math.max(0, Math.min(1, ((x - a.x) * abx + (y - a.y) * aby) / len2));
+  const px = a.x + abx * t, py = a.y + aby * t;
+  const segLen = Math.hypot(abx, aby);
+  return {
+    distFromCenter: Math.hypot(x - px, y - py),
+    trackD: dist[bestIdx] + segLen * t
+  };
+}
+
+function drawPath() {
+  ctx.beginPath();
+  pts.forEach((p, i) => {
+    if (!i) ctx.moveTo(p.x, p.y);
+    else ctx.lineTo(p.x, p.y);
+  });
+  ctx.closePath();
+}
+
+function strokeTrack(width, color) {
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = width;
+  ctx.strokeStyle = color;
+  drawPath();
+  ctx.stroke();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#31513e';
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle grass texture
+  for (let i = 0; i < 160; i++) {
+    const x = (i * 137) % W, y = (i * 83) % H;
+    ctx.fillStyle = i % 2 ? '#3b5d46' : '#294a38';
+    ctx.fillRect(x, y, 2, 2);
+  }
+
+  // Kerbs, asphalt, and racing groove
+  strokeTrack(112, '#e7e8e4');
+  strokeTrack(102, '#c74442');
+  strokeTrack(94, '#f0f0e9');
+  strokeTrack(86, '#343b42');
+  strokeTrack(44, '#2e343b');
+
+  // Start/finish chequered line
+  const sf = at(0);
+  ctx.save();
+  ctx.translate(sf.x, sf.y);
+  ctx.rotate(sf.angle);
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 10; col++) {
+      ctx.fillStyle = (row + col) % 2 ? '#15191d' : '#f7f7f4';
+      ctx.fillRect(-6 + row * 6, -43 + col * 8.6, 6, 8.6);
+    }
+  }
+  ctx.restore();
+
+  // Sector markers
+  for (let k = 1; k < 3; k++) {
+    const q = at(total * k / 3);
+    ctx.fillStyle = '#f5f5f2';
+    ctx.beginPath();
+    ctx.arc(q.x, q.y, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#d8e3ec';
+    ctx.font = 'bold 10px system-ui';
+    ctx.fillText('S' + (k + 1), q.x + 8, q.y - 8);
+  }
+
+  // Track label
+  ctx.fillStyle = '#e5ece5';
+  ctx.font = 'bold 12px system-ui';
+  ctx.fillText('HUNGARORING', 360, 325);
+  ctx.fillStyle = '#b7c6b9';
+  ctx.font = '9px system-ui';
+  ctx.fillText('BUDAPEST · HUNGARY', 362, 339);
+
+  // Skidmarks
+  skids.forEach(s => {
+    ctx.fillStyle = `rgba(15, 18, 22, ${s.alpha})`;
+    ctx.fillRect(s.x - 1.5, s.y - 1.5, 3, 3);
+  });
+
+  // Draw AI cars
+  ai.forEach(c => {
+    const pos = at(c.d);
+    const nx = -Math.sin(pos.angle), ny = Math.cos(pos.angle);
+    drawCar(pos.x + nx * c.lane, pos.y + ny * c.lane, pos.angle, c.color, false);
+  });
+
+  // Draw Player car
+  drawCar(player.x, player.y, player.angle, '#f2f4f7', true);
+}
+
+function drawCar(x, y, angle, color, isPlayer) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  const s = isPlayer ? 1 : 0.88;
+  ctx.scale(s, s);
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.fillRect(-12, -5, 26, 14);
+
+  // Body
+  ctx.fillStyle = '#111820';
+  ctx.fillRect(-13, -7, 26, 14);
+  ctx.fillStyle = color;
+  ctx.fillRect(-12, -5, 24, 10);
+
+  // Cockpit & front wing
+  ctx.fillStyle = '#101820';
+  ctx.fillRect(-3, -4, 8, 8);
+  ctx.fillStyle = '#dce4ea';
+  ctx.fillRect(8, -6, 4, 12);
+
+  // Tyres
+  ctx.fillStyle = '#0b0e12';
+  ctx.fillRect(-10, -9, 6, 3);
+  ctx.fillRect(5, -9, 6, 3);
+  ctx.fillRect(-10, 6, 6, 3);
+  ctx.fillRect(5, 6, 6, 3);
+
+  if (isPlayer) {
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(-14, -8, 28, 16);
+  }
+  ctx.restore();
+}
+
+const keys = {};
+window.addEventListener('keydown', e => {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
+  keys[e.key.toLowerCase()] = true;
+  if (e.key.toLowerCase() === 'r' && running) recoverCar();
+});
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+const startPos = at(0);
+const player = {
+  x: startPos.x,
+  y: startPos.y,
+  vx: 0,
+  vy: 0,
+  angle: startPos.angle,
+  trackD: 0,
+  prevTrackD: 0,
+  lap: 1,
+  s1Done: false,
+  s2Done: false,
+  sectorTimes: [],
+  lapStart: 0,
+  lastLap: Infinity,
+  best: Infinity,
+  invalidLap: false
+};
+
+const colors = ['#e34d4d', '#48a6e8', '#e9b84c', '#ad75db', '#52c69a'];
+const names = ['VERSTAPPEN', 'NORRIS', 'LECLERC', 'HAMILTON', 'PIASTRI'];
+let ai = [];
+let skids = [];
+
+function initAI() {
+  ai = names.map((name, i) => {
+    const baseTime = 34.5 + i * 0.55 + Math.random() * 0.4;
+    return {
+      name,
+      color: colors[i],
+      d: total * (0.04 + i * 0.16),
+      prevD: total * (0.04 + i * 0.16),
+      lane: (i % 2 === 0 ? 1 : -1) * (6 + i * 2),
+      speed: total / (baseTime * 1000),
+      baseTime,
+      bestLap: Infinity,
+      laps: 0
+    };
+  });
+}
+
+let running = false;
+let last = performance.now();
+let overallSectors = [Infinity, Infinity, Infinity];
+let playerSectors = [Infinity, Infinity, Infinity];
+let bestLap = Infinity;
+
+function fmt(t) {
+  if (!isFinite(t)) return '—';
+  const m = Math.floor(t / 60);
+  const s = (t % 60).toFixed(3).padStart(6, '0');
+  return `${m}:${s}`;
+}
+
+function setBanner(text, type = '') {
+  const el = $('message');
+  el.textContent = text;
+  el.className = 'flag' + (type ? ' ' + type : '');
+}
+
+function setSector(i, t) {
+  const el = $('s' + (i + 1));
+  el.querySelector('b').textContent = t.toFixed(3);
+  el.className = 'sector';
+  if (player.invalidLap) {
+    el.classList.add('neutral');
+    return;
+  }
+  if (t < overallSectors[i] - 0.0001) {
+    el.classList.add('purple');
+    $('sectorStatus').textContent = `Purple S${i + 1}! New session benchmark.`;
+  } else if (t <= playerSectors[i] + 0.0001) {
+    el.classList.add('green');
+    $('sectorStatus').textContent = `Personal best in S${i + 1}.`;
+  } else {
+    el.classList.add('yellow');
+  }
+  if (t < overallSectors[i]) overallSectors[i] = t;
+  if (t < playerSectors[i]) playerSectors[i] = t;
+}
+
+function recoverCar() {
+  const p = at(player.trackD);
+  player.x = p.x;
+  player.y = p.y;
+  player.vx = 0;
+  player.vy = 0;
+  player.angle = p.angle;
+  player.invalidLap = true;
+  setBanner('LAP INVALIDATED · CAR RECOVERED', 'warn');
+}
+
+function resetPlayer() {
+  const p = at(0);
+  Object.assign(player, {
+    x: p.x,
+    y: p.y,
+    vx: 0,
+    vy: 0,
+    angle: p.angle,
+    trackD: 0,
+    prevTrackD: 0,
+    lap: 1,
+    s1Done: false,
+    s2Done: false,
+    sectorTimes: [],
+    lapStart: 0,
+    lastLap: Infinity,
+    best: Infinity,
+    invalidLap: false
+  });
+  skids = [];
+  playerSectors = [Infinity, Infinity, Infinity];
+  overallSectors = [Infinity, Infinity, Infinity];
+  bestLap = Infinity;
+  $('lap').textContent = '—';
+  $('current').textContent = '0:00.000';
+  $('best').textContent = '—';
+  $('lastLap').textContent = '—';
+  $('lapDelta').textContent = 'Complete a lap to set a time.';
+  $('lapDelta').className = 'delta';
+  $('speedo').textContent = '0 KM/H';
+  $('sectorStatus').textContent = 'Complete sectors to set benchmark times.';
+  for (let i = 1; i <= 3; i++) {
+    $('s' + i).querySelector('b').textContent = '—';
+    $('s' + i).className = 'sector neutral';
+  }
+}
+
+function start() {
+  resetPlayer();
+  initAI();
+  running = true;
+  player.lapStart = performance.now();
+  $('lap').textContent = '1';
+  $('session').textContent = 'SESSION LIVE';
+  setBanner('FLYING LAP · GOOD LUCK', 'good');
+  $('start').textContent = 'Session running';
+  $('start').disabled = true;
+  $('aiStatus').textContent = 'AI drivers are on hot laps.';
+}
+
+$('start').onclick = start;
+$('reset').onclick = () => {
+  running = false;
+  resetPlayer();
+  initAI();
+  $('session').textContent = 'SESSION READY';
+  setBanner('PRESS START TO QUALIFY');
+  $('start').disabled = false;
+  $('start').textContent = 'Start session';
+  $('aiStatus').textContent = '5 AI drivers ready on the grid.';
+};
+
+function recordSector(i, now) {
+  const prevTotal = player.sectorTimes.reduce((a, b) => a + b, 0);
+  const t = (now - player.lapStart) / 1000 - prevTotal;
+  player.sectorTimes.push(t);
+  setSector(i, t);
+}
+
+function update(dt, now) {
+  // Fade skidmarks
+  for (let i = skids.length - 1; i >= 0; i--) {
+    skids[i].alpha -= dt * 0.0003;
+    if (skids[i].alpha <= 0) skids.splice(i, 1);
+  }
+
+  if (running) {
+    const accel = keys['w'] || keys['arrowup'];
+    const brake = keys['s'] || keys['arrowdown'];
+    const left = keys['a'] || keys['arrowleft'];
+    const right = keys['d'] || keys['arrowright'];
+    const handbrake = keys[' '];
+
+    // Forward & lateral velocity decomposition for authentic grip/drift feel
+    const cos = Math.cos(player.angle), sin = Math.sin(player.angle);
+    let forwardSpeed = player.vx * cos + player.vy * sin;
+    let lateralSpeed = -player.vx * sin + player.vy * cos;
+
+    // Check surface type
+    const proj = projectToTrack(player.x, player.y);
+    const onGrass = proj.distFromCenter > TRACK_HALF_WIDTH;
+    const cutTrack = proj.distFromCenter > TRACK_HALF_WIDTH + 18;
+
+    if (cutTrack && !player.invalidLap) {
+      player.invalidLap = true;
+      setBanner('TRACK LIMITS EXCEEDED · LAP INVALID', 'warn');
+    }
+
+    // Acceleration & braking
+    const enginePower = onGrass ? 0.00024 : 0.00046;
+    const brakePower = 0.00062;
+    if (accel) forwardSpeed += enginePower * dt;
+    if (brake) forwardSpeed -= brakePower * dt;
+
+    // Rolling resistance & grass drag
+    const drag = onGrass ? Math.pow(0.955, dt / 16) : Math.pow(0.988, dt / 16);
+    forwardSpeed *= drag;
+
+    // Clamp max speed & reverse speed
+    const maxSpeed = onGrass ? 0.16 : 0.34;
+    forwardSpeed = Math.max(-0.12, Math.min(maxSpeed, forwardSpeed));
+
+    // Steering (scales with speed, reverses when backing up)
+    const steerInput = (right ? 1 : 0) - (left ? 1 : 0);
+    const speedFactor = Math.min(1, Math.abs(forwardSpeed) / 0.08);
+    const dir = forwardSpeed >= -0.005 ? 1 : -1;
+    const turnRate = (handbrake ? 0.0046 : 0.0034) * speedFactor * dir;
+    player.angle += steerInput * turnRate * dt;
+
+    // Lateral tyre grip
+    const grip = handbrake ? 0.88 : (onGrass ? 0.90 : 0.78);
+    lateralSpeed *= Math.pow(grip, dt / 16);
+
+    // Leave tyre marks when drifting hard or braking
+    if ((Math.abs(lateralSpeed) > 0.055 || (handbrake && Math.abs(forwardSpeed) > 0.1)) && !onGrass) {
+      skids.push({ x: player.x - cos * 8, y: player.y - sin * 8, alpha: 0.45 });
+    }
+
+    // Reconstruct world velocity
+    const nCos = Math.cos(player.angle), nSin = Math.sin(player.angle);
+    player.vx = forwardSpeed * nCos - lateralSpeed * nSin;
+    player.vy = forwardSpeed * nSin + lateralSpeed * nCos;
+
+    player.x = Math.max(18, Math.min(W - 18, player.x + player.vx * dt));
+    player.y = Math.max(18, Math.min(H - 18, player.y + player.vy * dt));
+
+    $('speedo').textContent = `${Math.round(Math.abs(forwardSpeed) * 980)} KM/H`;
+
+    // Track progress & sector checkpoints
+    player.trackD = proj.trackD;
+    const s1Mark = total / 3;
+    const s2Mark = (2 * total) / 3;
+
+    if (!player.s1Done && player.prevTrackD < s1Mark && player.trackD >= s1Mark && player.trackD < s2Mark) {
+      player.s1Done = true;
+      recordSector(0, now);
+    }
+    if (player.s1Done && !player.s2Done && player.prevTrackD < s2Mark && player.trackD >= s2Mark) {
+      player.s2Done = true;
+      recordSector(1, now);
+    }
+
+    // Start/finish line crossing detection (wrap from >80% track to <20% track)
+    if (player.prevTrackD > total * 0.8 && player.trackD < total * 0.2) {
+      if (player.s1Done && player.s2Done) {
+        recordSector(2, now);
+        const elapsed = (now - player.lapStart) / 1000;
+
+        if (!player.invalidLap) {
+          player.lastLap = elapsed;
+          const isPB = elapsed < player.best;
+          if (isPB) player.best = elapsed;
+          if (elapsed < bestLap) bestLap = elapsed;
+
+          $('lastLap').textContent = fmt(elapsed);
+          $('best').textContent = fmt(player.best);
+          $('lapDelta').textContent = isPB
+            ? 'New personal best lap!'
+            : `+${(elapsed - bestLap).toFixed(3)}s off session best`;
+          $('lapDelta').className = 'delta ' + (isPB ? 'good' : 'bad');
+          setBanner(isPB ? 'PERSONAL BEST LAP!' : `LAP ${player.lap} COMPLETE`, 'good');
+        } else {
+          $('lastLap').textContent = 'INVALID';
+          $('lapDelta').textContent = 'Lap invalidated due to track limits.';
+          $('lapDelta').className = 'delta bad';
+          setBanner('INVALID LAP · STARTING NEW LAP', 'warn');
+        }
+
+        player.lap++;
+        $('lap').textContent = player.lap;
+      }
+
+      // Reset lap state for the new lap
+      player.lapStart = now;
+      player.s1Done = false;
+      player.s2Done = false;
+      player.sectorTimes = [];
+      player.invalidLap = false;
+    }
+
+    player.prevTrackD = player.trackD;
+    $('current').textContent = fmt((now - player.lapStart) / 1000);
+
+    // Update AI cars and post lap times whenever they cross start/finish
+    ai.forEach((c, i) => {
+      c.prevD = c.d;
+      const paceMod = 1 + Math.sin(now / 2600 + i * 1.7) * 0.025;
+      c.d = (c.d + c.speed * dt * paceMod) % total;
+
+      if (c.prevD > total * 0.8 && c.d < total * 0.2) {
+        c.laps++;
+        const jitter = (Math.random() - 0.5) * 0.6;
+        const lapResult = c.baseTime + jitter;
+        if (lapResult < c.bestLap) {
+          c.bestLap = lapResult;
+          if (lapResult < bestLap) bestLap = lapResult;
+          // Update AI sector benchmarks proportionally
+          for (let s = 0; s < 3; s++) {
+            const aiSec = lapResult / 3;
+            if (aiSec < overallSectors[s]) overallSectors[s] = aiSec;
+          }
+          $('aiStatus').textContent = `${c.name} set a ${fmt(lapResult)}!`;
+        }
+      }
+    });
+  }
+
+  // Render live leaderboard
+  const rows = [
+    { name: 'YOU', color: '#f2f4f7', time: player.best, me: true },
+    ...ai.map(c => ({ name: c.name, color: c.color, time: c.bestLap, me: false }))
+  ].sort((a, b) => a.time - b.time);
+
+  $('standings').innerHTML = rows.map((r, i) => `
+    <div class="driver ${r.me ? 'me' : ''}">
+      <span class="pos">${i + 1}</span>
+      <span class="drivername"><i class="swatch" style="background:${r.color}"></i>${r.name}</span>
+      <time>${fmt(r.time)}</time>
+    </div>
+  `).join('');
+}
+
+function loop(now) {
+  const dt = Math.min(40, now - last);
+  last = now;
+  update(dt, now);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+initAI();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
