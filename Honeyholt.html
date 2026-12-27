@@ -936,7 +936,13 @@ S.east??=[0,0,0,0,0,0,0]
 S.more??=[]
 const levels=L[6]?[L,S.east,...S.more]:[L]
 const fields=levels.map(()=>beds.slice()),stockFill=[S.fill||[],S.eastFill||[],...(S.extraFill||[])]
-const worldX=h=>h.x+EAST*(h.yard||0)
+// Plots 0-2 run east in one row. Later plots fill a 3-wide grid, alternating down and up.
+const ROWZ=40
+const cellOf=y=>{if(y<3)return {c:y,r:0};const j=Math.floor((y-3)/3);return {c:(y-3)%3,r:j%2?-(j+1)/2:j/2+1}}
+const cellX=y=>cellOf(y).c*EAST,cellZ=y=>cellOf(y).r*ROWZ
+const worldX=h=>h.x+cellX(h.yard||0),worldZ=h=>h.z+cellZ(h.yard||0)
+// Extent of the owned plots: furthest column x, and lowest/highest row z.
+function span(){let xMax=0,zMin=0,zMax=0;for(let y=0;y<levels.length;y++){const k=cellOf(y);xMax=Math.max(xMax,k.c*EAST);zMin=Math.min(zMin,k.r*ROWZ);zMax=Math.max(zMax,k.r*ROWZ)}return {xMax,zMin,zMax}}
 const meadowName=y=>y===0?'Home Meadow':y===1?'East Meadow':'Meadow '+(y+1)
 const lastYard=()=>levels.length-1
 edgeTrees.visible=!!L[6]
@@ -960,13 +966,13 @@ function openEstate(){
  for(let i=0;i<11;i++)pine(range(9,12.4),range(-10,10),range(.81,1.49))
  oakTree(8.7,-3.3,1.03);oakTree(8.4,8.35,.93)
  bake(land);land=original
- edgeTrees.position.x=lastYard()*EAST
+ edgeTrees.position.set(cellX(lastYard()),0,cellZ(lastYard()))
  scene.add(sun.target)
  $('#hud').classList.add('expanded');$('nav').classList.add('paired')
 }
 // Reuse a single batch of landscaping for each additional plot.
 function growLandscape(y){
- const root=yards[y]=group(scene,EAST*y)
+ const root=yards[y]=group(scene,cellX(y),0,cellZ(y))
  if(!extensionTemplate){
   const original=land
   land=group(root)
@@ -990,7 +996,7 @@ function growLandscape(y){
   }
  }else {root.add(extensionTemplate.clone());for(let [x,z] of beds)if(x<8&&bank(x+2*EAST,z)>.41)bouquet(root,x,z+.28,2.4,Math.floor(rnd()*6))}
  root.add(apiaryEast.clone(),grassTile.clone())
- edgeTrees.position.x=EAST*y
+ edgeTrees.position.set(cellX(y),0,cellZ(y))
 }
 if(L[6])openEstate()
 for(let y=2;y<levels.length;y++)growLandscape(y)
@@ -1203,7 +1209,7 @@ function buy(i,yard=0){
  let v=fee(i,yard)
  if(!v)return
  if(S.g<v)return say('Sell goods at the cart for '+money(v-S.g)+' more gold')
- if(Math.abs(yard*EAST-view.x)>cam.right/cam.zoom-5)visit(yard)
+ if(Math.abs(cellX(yard)-view.x)>cam.right/cam.zoom-5||Math.abs(cellZ(yard)-view.z)>cam.top/pitch()-5)visit(yard)
  let code=i+10*yard;S.g-=v;S.projects.push(code);orders.push(project(code));ui();save();tone(442,.25)
  if(orders.length>1||workers[0].job)say(names[i]+' queued')
 }
@@ -1322,32 +1328,44 @@ if(h==='sell'&&(orders.includes(h)||workers[0].job===h))return
 orders.push(h);tone(154,.34,0,.027,'triangle')}
 let zoom=0
 const view={x:0,z:0,scale:1,auto:true}
-let dragging=null,ignoreClick=false,shadowX=0
+let dragging=null,ignoreClick=false,shadowX=0,shadowZ=0
 const bounds=(v,a,b)=>Math.max(a,Math.min(b,v))
 const pitch=()=>L[6]?.8:.6
-function centerIndex(){return bounds(Math.round(view.x/EAST),0,lastYard())}
+// Index of the plot nearest the middle of the view.
+function centerIndex(){let best=0,d=Infinity;for(let y=0;y<levels.length;y++){const q=Math.hypot(cellX(y)-view.x,cellZ(y)-view.z);if(q<d){d=q;best=y}}return best}
+const viewBase=r=>L[6]?Math.max(19.25,9.65*r):Math.max(11.45,7.45*r)
+// Zoom that fits every owned plot (cottage yard through newest), never past 1.
+const fitScale=()=>{
+ if(!lastYard())return 1
+ const r=innerWidth/innerHeight,s=span()
+ const needX=(s.xMax+29)/2+1.5,needZ=r*pitch()*((s.zMax-s.zMin+40)/2+1.5)
+ return Math.min(1,viewBase(r)/Math.max(needX,needZ))
+}
+const minScale=()=>Math.min(L[6]?.92:.9,fitScale())
 function positionCamera(){
  const w=innerWidth,h=innerHeight,r=w/h
- const base=L[6]?Math.max(19.25,9.65*r):Math.max(11.45,7.45*r)
+ const base=viewBase(r)
  const u=base/view.scale
  cam.left=-u;cam.right=u;cam.top=u/r;cam.bottom=-u/r
  const margin=Math.max(0,base-u)
- view.x=bounds(view.x,Math.max(-7,u-20),Math.min(lastYard()*EAST+7,Math.max(0,lastYard()*EAST+19-u)))
- view.z=bounds(view.z,-Math.min(8,margin/r/pitch()+1),Math.min(6,margin/r/pitch()+1))
+ const s=span(),m=margin/r/pitch()+1
+ const lo=Math.max(-7,u-20),hi=Math.min(s.xMax+7,Math.max(0,s.xMax+19-u))
+ view.x=lo<=hi?bounds(view.x,lo,hi):(lo+hi)/2 // view wider than the grid: centre on it
+ view.z=bounds(view.z,s.zMin-Math.min(8,m),s.zMax+Math.min(6,m))
  cam.position.set(view.x,L[6]?40:30,(L[6]?30:40)+view.z);cam.lookAt(view.x,0,view.z)
  cam.zoom=1;cam.updateProjectionMatrix();cam.updateMatrixWorld()
- const start=bounds(Math.round(view.x/EAST-.5),0,Math.max(0,lastYard()-1))
+ const start=bounds(centerIndex(),0,Math.max(0,lastYard()-1))
  if(firstPanel!==start){firstPanel=start;ui()}
- for(let y=0;y<yards.length;y++)yards[y].visible=y<levels.length&&Math.abs(view.x-y*EAST)<u+13
+ for(let y=0;y<yards.length;y++)yards[y].visible=y<levels.length&&Math.abs(view.x-cellX(y))<u+13&&Math.abs(view.z-cellZ(y))<u/r/pitch()+13
  const selector=$('#destination')
  selector.value=centerIndex()
- $('#previous').disabled=view.x<=0
- $('#next').disabled=view.x>=lastYard()*EAST
+ $('#previous').disabled=centerIndex()<=0
+ $('#next').disabled=centerIndex()>=lastYard()
  $('#near').disabled=view.scale>=3.3
- $('#far').disabled=view.scale<=(L[6]?.92:.9)
+ $('#far').disabled=view.scale<=minScale()
  $('#hud').classList.toggle('distant',u>21)
- if(Math.abs(shadowX-view.x)>2||!sun.target.parent){
-  shadowX=view.x;scene.add(sun.target);sun.target.position.x=view.x;sun.position.x=view.x-11
+ if(Math.abs(shadowX-view.x)>2||Math.abs(shadowZ-view.z)>2||!sun.target.parent){
+  shadowX=view.x;shadowZ=view.z;scene.add(sun.target);sun.target.position.set(view.x,0,view.z);sun.position.set(view.x-11,20,view.z+5)
   Object.assign(sun.shadow.camera,{left:-29,right:29,top:26,bottom:-26})
   sun.shadow.camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true
  }
@@ -1360,14 +1378,24 @@ function handControl(){
  view.auto=false;zoom=0;$('#hud').classList.remove('working');positionCamera()
 }
 function overview(y=lastYard()){
- view.scale=1;view.z=0;view.x=y?EAST*(y-1)+estateCenter:0
+ view.scale=1;view.z=y?cellZ(y):0;view.x=y?(cellX(y-1)+cellX(y))/2-1:0
  view.auto=!L[6];zoom=0
  $('#destination').innerHTML=levels.map((_,i)=>'<option value="'+i+'">'+meadowName(i)+'</option>').join('')
  $('#picker').hidden=!L[6]
  positionCamera()
 }
-function visit(y){
- view.x=EAST*bounds(y,0,lastYard());view.z=0;view.scale=L[6]?1.59:1
+// Reset: frame all owned plots, not just the one(s) on screen.
+function fullView(){
+ overview(0)
+ const s=span()
+ view.scale=fitScale();view.x=lastYard()?(s.xMax+9)/2:0;view.z=(s.zMin+s.zMax)/2
+ positionCamera()
+}
+// Arrow keys pass keepZoom so the player's zoom survives moving between plots.
+function visit(y,keepZoom=false){
+ y=bounds(y,0,lastYard())
+ view.x=cellX(y);view.z=cellZ(y)
+ if(!keepZoom)view.scale=L[6]?1.59:1
  handControl()
 }
 function pointOnGround(x,y){
@@ -1376,20 +1404,20 @@ function pointOnGround(x,y){
 function magnify(factor,x=innerWidth/2,y=innerHeight/2){
  handControl()
  const old=pointOnGround(x,y)
- view.scale=bounds(view.scale*factor,L[6]?.92:.9,3.3)
+ view.scale=bounds(view.scale*factor,minScale(),3.3)
  positionCamera()
  const next=pointOnGround(x,y)
  view.x+=old[0]-next[0];view.z+=old[1]-next[1];positionCamera()
 }
 function stepMeadow(direction){
- visit(direction<0?Math.ceil(view.x/EAST-.01)-1:Math.floor(view.x/EAST+.01)+1)
+ visit(centerIndex()+direction,true)
 }
 $('#previous').onclick=()=>stepMeadow(-1)
 $('#next').onclick=()=>stepMeadow(1)
 $('#destination').onchange=e=>visit(+e.target.value)
 $('#near').onclick=()=>magnify(1.24)
 $('#far').onclick=()=>magnify(1/1.24)
-$('#resetView').onclick=()=>overview(lastYard()?firstPanel+1:0)
+$('#resetView').onclick=fullView
 $('#homeView').onclick=()=>visit(0)
 $('#frontier').onclick=()=>visit(lastYard())
 const board=renderer.domElement
@@ -1412,7 +1440,7 @@ board.addEventListener('pointermove',e=>{
 board.onlostpointercapture=board.onpointercancel=()=>{dragging=null;board.style.cursor='grab'}
 window.addEventListener('keydown',e=>{
  if(paused||e.target.tagName==='SELECT'||e.metaKey||e.ctrlKey||e.altKey)return
- let fn={Home:()=>visit(0),End:()=>visit(lastYard()),'0':()=>overview(lastYard()?firstPanel+1:0),'+':()=>magnify(1.2),'=':()=>magnify(1.2),'-':()=>magnify(1/1.2),ArrowRight:()=>stepMeadow(1),ArrowLeft:()=>stepMeadow(-1)}[e.key]
+ let fn={Home:()=>visit(0),End:()=>visit(lastYard()),'0':fullView,'+':()=>magnify(1.2),'=':()=>magnify(1.2),'-':()=>magnify(1/1.2),ArrowRight:()=>stepMeadow(1),ArrowLeft:()=>stepMeadow(-1)}[e.key]
  if(fn){e.preventDefault();fn()}
 })
 window.onresize=resize
@@ -1492,7 +1520,7 @@ function hit(e){
  }
  if(near(-2.16,.83,-4.76,1.29,.94))return 'bench'
  if(near(-5.65,2,-6.32,2.77,2.58))return 'sleep'
- for(let h of hives)if(near(worldX(h),1.12,h.z,1,1.13))return h
+ for(let h of hives)if(near(worldX(h),1.12,worldZ(h),1,1.13))return h
  if(parked&&near(cart.position.x,1.55,cart.position.z,1.68,1.96))return 'sell'
 }
 renderer.domElement.onpointermove=e=>{
@@ -1512,7 +1540,8 @@ renderer.domElement.onclick=e=>{
  if(h==='sleep'||h==='bench')return goRest(h)
  if(h)return order(h)
  const [x,z]=pointOnGround(e.clientX,e.clientY)
- if(x>-8&&x<lastYard()*EAST+8&&z>-3&&z<6.3)orders.push({x,z,walk:true})
+ const row=Math.round(z/ROWZ),lz=z-row*ROWZ
+ if(x>-8&&x<span().xMax+8&&lz>-3&&lz<6.3&&row*ROWZ>=span().zMin&&row*ROWZ<=span().zMax)orders.push({x,z,walk:true})
 }
 // Each project uses the actual meshes that stay in the meadow when complete.
 const clamp=u=>Math.min(1,Math.max(0,u)),ease=u=>clamp(u)**2*(3-2*clamp(u))
@@ -1707,14 +1736,15 @@ if(building&&!h.duration)beginTrip(h)
 w.jar.visible=!!(value()&&!w.i&&!building)
 if(building&&h.props)return workOn(h,dt)
 if(!h||(sell&&!parked)){w.legs.forEach(l=>l.rotation.x=0);p.y=0;g.rotation.y=(w.i%2?-.83:.69)+.15*sin(S.t*.84+w.i);return}
-let tx=sell?cart.position.x-1.6:w.i?h.x:worldX(h),tz=sell?cart.position.z+1:h.z+(h.walk?0:1.22)
-if(!w.i&&L[6]){
+let tx=sell?cart.position.x-1.6:w.i?h.x:worldX(h),tz=sell?cart.position.z+1:(w.i?h.z:worldZ(h))+(h.walk?0:1.22)
+if(!w.i&&L[6]&&Math.abs(p.z)<20&&Math.abs(tz)<20){
  // Only crossing the road needs a detour. The west-side cart and cottage stay directly accessible.
  if(!w.crossing){
   w.crossing=[]
   const gates=[]
   for(let y=1;y<levels.length;y++){
-   let near=EAST*y-13.01,far=EAST*y-6.28
+   if(cellZ(y))continue
+   let near=cellX(y)-13.01,far=cellX(y)-6.28
    if(Math.min(p.x,tx)<near+1.6&&Math.max(p.x,tx)>far-2.42)gates.push(near,far)
   }
   w.crossing=p.x<tx?gates:gates.reverse()
@@ -1737,7 +1767,7 @@ if(h.rest){
  return
 }
 if(sell){let v=value();S.g+=v;S.h=S.w=S.m=S.c=0;float('+'+v+' gold',p.x,p.z);chime(1.2)}
-else if(!h.walk){h.f=0;h.taken=false;let n=4+2*levels[h.yard][3];S.h+=n;S.harvest++;if(L[0]>=2)S.w++;if(!sleeping&&yards[h.yard].visible)float('+'+n+' honey'+(L[0]>=2?'  +1 wax':''),worldX(h),h.z);if(!w.i)chime();if(!w.i&&S.harvest===1&&!orders.includes('sell'))say('Click the market cart to carry your honey there.')}
+else if(!h.walk){h.f=0;h.taken=false;let n=4+2*levels[h.yard][3];S.h+=n;S.harvest++;if(L[0]>=2)S.w++;if(!sleeping&&yards[h.yard].visible)float('+'+n+' honey'+(L[0]>=2?'  +1 wax':''),worldX(h),worldZ(h));if(!w.i)chime();if(!w.i&&S.harvest===1&&!orders.includes('sell'))say('Click the market cart to carry your honey there.')}
 if(w.i){changes=true}else{ui();save()}}
 const smoke=[]
 for(let j=0;j<12;j++){let m=orb(scene,0xffffff,0,0,0,.1);m.material=new T.MeshBasicMaterial({transparent:true,depthWrite:false,color:0xfff9e3});m.castShadow=false;smoke.push(m)}
@@ -1767,7 +1797,7 @@ h.f=Math.min(1,h.f+elapsed*speed*(wind&&!levels[h.yard][3]?.6:1)/(22+h.i%3*3))
 let e=h.label;e.style.display=yards[h.yard].visible?'':'none';if(!yards[h.yard].visible)continue
 let k=h.taken?'collect':h.f>=1?'ready':'bar'
 if(e.dataset.k!==k){e.dataset.k=k;e.className=k==='bar'?'bar':k==='ready'?'tag ready':'tag';e.innerHTML=k==='bar'?'<i></i>':k==='ready'?icon(0,21)+'Harvest':'Gathering…'}
-if(h.f<1)e.firstChild.style.width=h.f*100+'%';place(e,worldX(h),2.48,h.z)}
+if(h.f<1)e.firstChild.style.width=h.f*100+'%';place(e,worldX(h),2.48,worldZ(h))}
 for(let w of workers){
  if(!w.i)tick(w,dt)
  else for(let sim=elapsed;sim>.0001;sim-=.12)tick(w,Math.min(.12,sim))
@@ -1979,11 +2009,11 @@ function strip(source,waterSurface){
 const moreGround=strip(earth,false),moreWater=strip(water,true)
 function ensureTiles(){
  while(strips.length<levels.length-2){
-  const n=strips.length+1,base=group(scene,29+n*EAST,0,0)
+  const y=strips.length+2,base=group(scene,cellX(y)+10,0,cellZ(y))
   const surface=moreGround.clone(),stream=moreWater.clone()
   stream.position.y=water.position.y;base.add(surface,stream);strips.push(base)
  }
- for(let tile of strips)tile.visible=Math.abs(view.x-tile.position.x)<cam.right+EAST
+ for(let tile of strips)tile.visible=Math.abs(view.x-tile.position.x)<cam.right+EAST&&Math.abs(view.z-tile.position.z)<cam.right+EAST
 }
 let reflectedAt=-1
 function paintMeadow(t,night){
