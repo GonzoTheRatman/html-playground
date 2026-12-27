@@ -54,7 +54,11 @@ body.inside #town{bottom:4vh}
 #hud #quickFix{pointer-events:auto;width:100%;margin:10px 0 0;padding:7px 0;font:bold 11px Menlo,monospace;letter-spacing:1px;border-radius:2px}
 #quickFix:disabled{background:#bddee617;color:#abc1ca;cursor:default}
 #quickFix:hover:enabled{background:#ffda87}
-#hud #bar{height:2px}#hud #kit{bottom:4vh;left:50%;transform:translateX(-50%);white-space:pre;font-size:11px;color:#eff9ff}
+#hud #bar{height:2px;background:#93c3c4}
+#hud #bar.low{background:#ff3838}
+#hud #bar.critical{animation:conditionPulse 1.4s ease-in-out infinite}
+@keyframes conditionPulse{50%{opacity:.57}}
+#hud #kit{bottom:4vh;left:50%;transform:translateX(-50%);white-space:pre;font-size:11px;color:#eff9ff}
 
 #hud k{font:10px Menlo,monospace;background:#cad9e31a;box-shadow:none;border:1px solid #c1e0e54d;color:#eef6f7;border-radius:2px;padding:2px 4px}
 #hud b{color:#c8e3e7}#hud em{color:#ffa283}
@@ -182,7 +186,7 @@ details{margin-top:14px;font-size:13px;color:#b5cbd6}summary{cursor:pointer;colo
 <thead><tr><th>Activity</th><th>Count</th><th>Per result</th><th>Total earned</th></tr></thead>
 <tbody id=objectives></tbody></table>
 <details><summary>How to collect data</summary>
-<p><b>Air samples</b> — In a vehicle or on foot, sample for two seconds within 350 m of your tracked storm to measure wind and pressure.</p>
+<p><b>Air samples</b> — Sample for two seconds within 350 m of your tracked storm. Switching between drone, truck and foot restarts the sample.</p>
 <p><b>Probe hits</b> — Drop a probe behind the truck, from the drone, or at your feet. Aim for the projected path. A fourth probe replaces the oldest.</p>
 <p><b>Intercepts</b> — Stop the truck and anchor for three seconds within range. Check the radar for intercept distances. EF5 winds can break anchors.</p>
 </details>
@@ -516,8 +520,10 @@ const hayG=new T.CylinderGeometry(1,1,1,24,3),hayMat=new T.MeshLambertMaterial()
 function hayBale(x,z){
  let hash=Math.abs(Math.imul(Math.floor(x*73),73856093)^Math.imul(Math.floor(z*37),19349663))
  let radius=1.22+.24*(hash%101)/100
+ owner={type:'bale',tile,x,z,r:radius,strength:60+hash%17,parts:[]}
+ tile.bales.push(owner)
  let bale=shape(null,hayG,[0xfff9ea,0xf5dfbd,0xffefd4,0xe6dabc][hash%4],x,radius+.025,z,radius,2.52+.32*((hash>>7)%100)/100,radius)
- bale.rotation.set(pi/2,(hash%17===0?1.57:0)+.38*sin(hash),hash%6,'YXZ')
+ bale.rotation.set(pi/2,(hash%17===0?1.57:0)+.38*sin(hash),hash%6,'YXZ');owner.baleAngle=bale.rotation.y;owner.halfLength=bale.scale.y/2;owner=null
 }
 function bake(parent){
 for(let [g,list] of batches){
@@ -704,8 +710,8 @@ function lathed(points,segments=32){
  let g=new T.LatheGeometry(points.map(([r,y])=>new T.Vector2(r,y)),segments)
  g.surface=formedMetal;return g
 }
-const binWall=lathed([[3.5,-.5],[3.5,.5]],48)
-binWall.surface=new T.MeshLambertMaterial()
+const binWall=new T.CylinderGeometry(3.5,3.5,1,6,1,true,-pi/8,pi/4).translate(0,0,-3.5)
+binWall.surface=new T.MeshLambertMaterial({side:T.DoubleSide})
 binWall.surface.onBeforeCompile=s=>{
  lit.onBeforeCompile(s)
  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
@@ -721,9 +727,16 @@ const binRoof=lathed([[3.72,0],[3.72,.13],[.58,2.14],[0,2.14]],48)
 const binRing=lathed([[0,-.5],[.99,-.5],[1,-.38],[1,.38],[.99,.5],[0,.5]],40)
 function grainSilo(x,z){
  const steel=0x5b6468
- shape(null,binWall,0xc0c6c5,x,6,z,1,12,1)
+ // Keep the pad outside the damage group and append IDs after existing district objects.
+ shape(null,binRing,0x918b80,x,.23,z,3.69,.55,3.69)
+ owner={type:'silo',tile,x,z,r:3.5,strength:116+Math.abs((x*31+z*17+worldSeed)%17),parts:[]}
+ tile.silos.push(owner)
+ for(let i=0;i<8;i++){
+  let a=i*pi/4
+  for(let y of [2,6,10])shape(null,binWall,0xc0c6c5,x+3.5*sin(a),y,z+3.5*cos(a),1,4,1,0,a)
+ }
  shape(null,binRoof,0x89969c,x,12,z,1,1,1)
- for(let [y,r,h,c] of [[.23,3.69,.55,0x918b80],[.61,3.59,.18,steel],[11.87,3.58,.22,steel],[14.32,.56,.52,steel],[14.62,.73,.16,0xb0b9ba]])
+ for(let [y,r,h,c] of [[.61,3.59,.18,steel],[11.87,3.58,.22,steel],[14.32,.56,.52,steel],[14.62,.73,.16,0xb0b9ba]])
   shape(null,binRing,c,x,y,z,r,h,r)
  for(let i=0;i<16;i++){
   let a=i*pi/8
@@ -736,6 +749,7 @@ function grainSilo(x,z){
  box(null,steel,x-3.49,1.49,z,.14,2.34,1.39)
  box(null,0x9aa3a3,x-3.58,1.49,z,.1,2.12,1.19)
  box(null,steel,x-3.68,1.5,z+.33,.12,.08,.28)
+ owner=null
 }
 // Loft rounded sections with narrower shoulders and a raked windshield.
 function bodyShell(rows){
@@ -917,7 +931,7 @@ function district(i,j){
 let x=i*400,z=j*400,key=i+','+j
 seed=Math.imul(i,73856093)^Math.imul(j,19349663)^worldSeed
 dice();dice()
-tile={x,z,key,objects:[],root:group(scene)};tiles.set(key,tile)
+tile={x,z,key,poles:[],silos:[],bales:[],objects:[],root:group(scene)};tiles.set(key,tile)
 let village=i===0&&j===-1||((i||j)&&dice()<.23)
 box(null,0x72794f,x,-.22,z,400,.4,400)
 for(let b of [0,1]){
@@ -927,9 +941,18 @@ for(let s of [-1,1])road(white,s*5,.047,0,.12,.02,400)
 for(let k=-195;k<200;k+=12)if(Math.abs(k)>8)road(0xf6bd50,0,.053,k,.18,.02,5)}
 for(let k=-175;k<200;k+=50){
 let u=x+9,v=z+k
-begin('pole',u,v,.18,99)
+begin('pole',u,v,.18,88)
+let pole=owner;tile.poles.push(pole)
+pole.transformer=(Math.round(v/50)+i)%4===0
 box(null,wood,u,4.6,v,.26,9.2,.26);box(null,wood,u,8.4,v,3,.18,.19)
-for(let a of [-1,1])for(let s of [-1,1])box(null,dark,u+a,8.15,v+25+s*12.5,.047,.047,25.04,-s*.048)
+for(let a of [-1,1])tube(null,0x697a71,u+a,8.65,v,.107,.34,.107)
+if(pole.transformer){
+ tube(null,0x899490,u+.47,7.23,v,.36,1.1,.36)
+ tube(null,0x444e51,u+.47,7.8,v,.41,.09,.41)
+ tube(null,dark,u+.47,7.97,v,.086,.28,.086)
+}
+owner=pole.span={parts:[]}
+for(let n=0;n<24;n++)box(null,dark,u,8,v+25,.05,.05,.05)
 owner=null}
 for(let a of [-1,1])for(let b of [-1,1]){
 let col=pick([0x988457,0x788151,0x8e8d56,0xa68852,0x68784c,0x856548]),u=x+a*107,v=z+b*107
@@ -948,7 +971,7 @@ else for(let n=0;n<6;n++)hayBale(x+a*(20+165*dice()),z+b*(30+148*dice()))
 if(village)town(x,z)
 else for(let a of [-1,1]){
 for(let k=-195;k<200;k+=8)if(Math.abs(k)>12){
-begin('fence',x+12*a,z+k,0,70)
+begin('fence',x+12*a,z+k,0,49)
 box(null,wood,x+12*a,.78,z+k,.19,1.56,.2)
 for(let h of [.57,1.17])box(null,0x946b46,x+12*a,h,z+k+4,.12,.15,8)
 owner=null}
@@ -957,7 +980,9 @@ let color=dice()<.5?0xc7b46b:0x829054,u=x+a*(7+dice()**3*29),v=z+(dice()-.5)*398
 shape(null,tuftG,color,u,h*.41,v,h*1.52,h,1,0,k*2.4)
 if(k%2===0)shape(null,tuftG,color,u+.42,h*.32,v+.7,h*1.76,h*.73,1,0,k*.81)
 }}
+for(let item of [...tile.silos,...tile.bales]){item.id=tile.objects.length;tile.objects.push(item)}
 bake(tile.root)
+for(let o of tile.objects)if(o.type==='building'&&wallHits.has(hitKey(o)))rebuildFacade(o,wallHits.get(hitKey(o)))
 for(let [id,land] of scars.get(key)||[])if(tile.objects[id])destroy(tile.objects[id],null,land)}
 let cx,cz
 function stream(){
@@ -966,7 +991,9 @@ if(i===cx&&j===cz)return
 cx=i;cz=j
 for(let [key,o] of tiles)if(Math.abs(i-o.x/400)>3||Math.abs(j-o.z/400)>3){
 scene.remove(o.root);o.root.children.forEach(m=>m.dispose?.());tiles.delete(key)}
-for(let a=i-3;a<=i+3;a++)for(let b=j-3;b<=j+3;b++)if(!tiles.has(a+','+b))district(a,b)}
+for(let a=i-3;a<=i+3;a++)for(let b=j-3;b<=j+3;b++)if(!tiles.has(a+','+b))district(a,b)
+for(let tile of tiles.values())for(let pole of tile.poles)dirtySpans.add(pole)
+}
 const horizon=group(scene)
 box(null,0x72794f,0,-1,0,6000,1,6000)
 for(let j=0;j<85;j++){let a=j*.074;rock(null,0x535960,sin(a)*1850,-88,cos(a)*1850,450,102+rand()*83,420)}
@@ -977,7 +1004,7 @@ function glow(a,c){a.material=new T.MeshStandardMaterial({color:0x090909,emissiv
 rock(rig,0x292828,-.23,.061,.16,1.8,.026,3.25)
 box(body,dark,0,.65,0,2.44,.45,5.45)
 box(body,yellow,0,1.09,0,2.55,.68,5.55)
-box(body,yellow,0,1.48,-1.74,2.45,.29,1.98)
+const truckHood=box(body,yellow,0,1.48,-1.74,2.45,.29,1.98)
 const windows=box(body,0x1b2b30,0,1.93,-.42,2.32,1,2.48)
 const roof=box(body,yellow,0,2.46,-.41,2.52,.17,2.66)
 box(body,dark,0,1.47,1.76,2.32,.16,1.9)
@@ -1719,7 +1746,21 @@ function remains(o){
   m.setColorAt(m.count,new T.Color(color));m.setMatrixAt(m.count++,dummy.matrix)
   m.instanceColor.needsUpdate=m.instanceMatrix.needsUpdate=true
  }
- if(o.type==='building'||o.type==='tower'){
+ if(o.type==='bale'){
+  for(let i=0;i<72;i++){
+   let a=rnd()*pi*2,r=rnd()**2*5.4
+   piece(i%2?0xc69749:0xd9b466,sin(a)*r,.15+.055*rnd(),cos(a)*r,.21+rnd()*.64,.025+rnd()*.046,.044+rnd()*.085,rnd()*.08,a,rnd()*.09)
+  }
+ }else if(o.type==='silo'){
+  for(let i=0;i<16;i++){
+   let a=i*pi/8,h=.17+rnd()**2*1.67
+   piece(0x697577,3.3*sin(a),.48+h/2,3.3*cos(a),1.31,h,.12,.36*rnd(),a,.19*(rnd()-.5))
+  }
+  for(let i=0;i<25;i++){
+   let a=rnd()*pi*2,r=rnd()*5
+   piece(i%4?0xb58a46:0x687579,r*sin(a),.6+rnd()*.23,r*cos(a),.6+rnd()*1.4,.21,.56,.14,rnd()*pi,.2)
+  }
+ }else if(o.type==='building'||o.type==='tower'){
   let w=o.shop?20:14,d=o.shop?14:11
   piece(0x514b41,0,.22,0,w,.09,d)
   // Jagged wall stubs, exposed framing and a partially collapsed roof.
@@ -1767,7 +1808,7 @@ function fallenTree(o,parts,x,z){
  let trunk=parts.find(part=>part.mesh.geometry===twigG)
  if(!trunk)return
  let radius=new T.Vector3().setFromMatrixScale(trunk.m).x
- let angle=o.id*7.26,turn=new T.Matrix4().makeRotationY(angle).multiply(new T.Matrix4().makeRotationZ(pi/2-.052))
+ let angle=o.treeAngle??o.id*7.26,turn=new T.Matrix4().makeRotationY(angle).multiply(new T.Matrix4().makeRotationZ(pi/2-.052))
  // Bend low branches against the soil. Shared endpoints keep each fork connected.
  function bend(part,y){
   let q=new T.Vector3(0,y,0).applyMatrix4(part.m)
@@ -1795,7 +1836,290 @@ function fallenTree(o,parts,x,z){
   m.instanceColor.needsUpdate=m.instanceMatrix.needsUpdate=true
  }
 }
+// Each pole owns the span toward +Z. Endpoints also follow poles in adjacent tiles.
+const failingPoles=new Set(),dirtySpans=new Set(),faults=[]
+const faultLamp=new T.PointLight(0x87ceff,0,45,2)
+scene.add(faultLamp)
+function adjacentPole(o,step){
+ let z=o.z+step*50,j=Math.round(z/400)
+ return tiles.get(o.tile.x/400+','+j)?.poles[(z-j*400+175)/50]
+}
+function pivotPole(o,t){
+ let angle=t*pi*.5,axis=new T.Vector3(cos(o.fall),0,sin(o.fall))
+ let pivot=new T.Matrix4().makeTranslation(o.x,1.35-1.09*t*t,o.z)
+ pivot.multiply(m2.makeRotationAxis(axis,-angle)).multiply(m2.makeTranslation(-o.x,-1.35,-o.z))
+ o.pivot=pivot;o.tilt=t
+ for(let part of o.parts)place(part,m3.multiplyMatrices(pivot,part.m))
+ dirtySpans.add(o)
+ let prev=adjacentPole(o,-1)
+ if(prev)dirtySpans.add(prev)
+}
+function updateSpan(o){
+ let next=adjacentPole(o,1),t=Math.max(o.tilt||0,next?.tilt||0)
+ let n=0,up=new T.Vector3(0,1,0)
+ for(let side of [-1,1]){
+  let a=new T.Vector3(o.x+side,8.8,o.z),b=a.clone();b.z+=50
+  if(o.pivot)a.applyMatrix4(o.pivot)
+  if(next?.pivot)b.applyMatrix4(next.pivot)
+  a.y=Math.max(.12,a.y);b.y=Math.max(.12,b.y)
+  let snap=smooth((t-.18)/.77),split=side<0?.42:.58
+  for(let end of [0,1]){
+   let from=end?b:a,to=end?a:b,len=end?1-split:split,last=from
+   for(let j=1;j<=6;j++){
+    let f=j/6,u=f*len
+    let pt=from.clone().lerp(to,u)
+    pt.y-=4*u*(1-u)*1.02
+    let loose=from.y*(1-f)*(1-f)-1.2*f+.1
+    pt.y=Math.max(.1,pt.y*(1-snap)+loose*snap)
+    pt.z+=(end?1:-1)*snap*f*(2+3*f)
+    pt.x+=side*snap*f*(1.9*sin(u*13+o.id)+3*(1-snap)*sin(t*19))
+    let dir=pt.clone().sub(last)
+    dummy.position.lerpVectors(last,pt,.5);dummy.scale.set(.052,dir.length()+.018,.052)
+    dummy.quaternion.setFromUnitVectors(up,dir.normalize());dummy.updateMatrix()
+    place(o.span.parts[n++],dummy.matrix);last=pt
+   }
+  }
+ }
+}
+function breakPole(o,c,land){
+ let angle=c?.impact?c.heading:c?bearing(o,c)+.82:o.id*2.39
+ if(!land[0])land[0]=[sin(angle),-cos(angle)]
+ o.fall=Math.atan2(land[0][0],-land[0][1])
+ if(!c){pivotPole(o,1);return}
+ o.elapsed=0;o.duration=clamp(2.2-c.peak*.005,.88,1.8)
+ failingPoles.add(o)
+}
+const flashMap=(()=>{
+ let cv=document.createElement('canvas');cv.width=cv.height=128
+ let ctx=cv.getContext('2d'),g=ctx.createRadialGradient(64,64,0,64,64,64)
+ for(let [v,a] of [[0,1],[.12,.8],[.31,.32],[.6,.09],[1,0]])g.addColorStop(v,'rgba(255,255,255,'+a+')')
+ ctx.fillStyle=g;ctx.fillRect(0,0,128,128);return new T.CanvasTexture(cv)
+})()
+function newFault(){
+ let root=group(scene)
+ function sprite(color,smoke=false){
+  let s=new T.Sprite(new T.SpriteMaterial({map:flashMap,color,transparent:true,depthWrite:false,blending:smoke?T.NormalBlending:T.AdditiveBlending}))
+  root.add(s);return s
+ }
+ let wire=new T.BufferGeometry()
+ wire.setAttribute('position',new T.BufferAttribute(new Float32Array(54),3))
+ let arc=new T.Line(wire,new T.LineBasicMaterial({color:new T.Color(.58,1.5,3)}))
+ arc.frustumCulled=false;root.add(arc)
+ let sparks=new T.InstancedMesh(boxG,new T.MeshBasicMaterial({color:new T.Color(4,1.4,.21)}),52)
+ sparks.frustumCulled=false;root.add(sparks)
+ let f={root,arc,sparks,glare:sprite(0x56bfff),fire:sprite(0xff891c),smoke:sprite(0x322e30,true)}
+ faults.push(f);return f
+}
+function lineFault(o){
+ let d=near(o,p)
+ if(d>1400)return
+ let f=faults.find(f=>!f.root.visible)
+ if(!f&&faults.length<12)f=newFault()
+ if(!f)return
+ f.root.visible=true;f.age=0;f.big=o.transformer;f.dir=o.fall
+ f.root.position.set(o.x,o.transformer?7.34:8.68,o.z).applyMatrix4(o.pivot)
+ if(audio&&!muted){
+  let at=audio.currentTime+d/343,amp=.42/(1+d/70)
+  for(let [hz,delay,len,v] of [[5200,0,.09,.48],[2350,.085,.16,.29],[o.transformer?180:520,.03,o.transformer?.68:.23,o.transformer?2.1:.7]]){
+   let g=sound(hz,at+delay,false).gain
+   g.setValueAtTime(amp*v,at+delay);g.exponentialRampToValueAtTime(.0001,at+delay+len)
+  }
+ }
+}
+function powerGrid(dt){
+ for(let o of failingPoles){
+  if(tiles.get(o.tile.key)!==o.tile){failingPoles.delete(o);continue}
+  let t=Math.min(1,(o.elapsed+=dt)/o.duration)
+  pivotPole(o,t*(.27+.73*t))
+  if(t>.38&&!o.fault){o.fault=true;lineFault(o)}
+  if(t===1)failingPoles.delete(o)
+ }
+ for(let o of dirtySpans)updateSpan(o)
+ dirtySpans.clear()
+ faultLamp.intensity=0
+ let best=0
+ for(let f of faults){
+  if(!f.root.visible)continue
+  let t=f.age+=dt,pos=f.root.position,big=f.big
+  if(t>(big?4:1.75)){f.root.visible=false;continue}
+  let flash=Math.exp(-t*14)+.82*Math.exp(-Math.abs(t-.17)*33)+.45*Math.exp(-Math.abs(t-.32)*40)
+  let flame=big?Math.exp(-Math.abs(t-.21)*6):0
+  f.glare.scale.setScalar((big?27:16)*(.68+flash));f.glare.material.opacity=flash*1.65
+  f.fire.scale.setScalar(7+17*t);f.fire.material.opacity=flame*1.5
+  let light=flash*(big?5200:2100)+flame*1800,score=light/(30+near(pos,p))
+  if(score>best){
+   best=score;faultLamp.position.copy(pos);faultLamp.intensity=light
+   faultLamp.color.setHex(flash>flame*.36?0x79cbff:0xff9d40)
+  }
+  f.arc.visible=flash>.095
+  let attr=f.arc.geometry.attributes.position
+  for(let i=0;i<18;i++){
+   let k=i/17
+   attr.setXYZ(i,(k-.5)*3.3,(rand()-.5)*.84+sin(k*pi)*1.1,(rand()-.5)*.56)
+  }
+  attr.needsUpdate=true
+  f.smoke.visible=big
+  f.smoke.scale.setScalar(3+5*t);f.smoke.material.opacity=Math.min(1,t*3)*(1-t/4)
+  f.smoke.position.set(sin(f.dir)*t*8,t*3,-cos(f.dir)*t*8)
+  let count=0
+  for(let i=0;i<(big?52:21);i++){
+   let u=t-i%6*.013,a=i*2.4,v=(big?13:7)*(.68+.32*cos(i*13))
+   let vy=sin(i*17)*v+3,y=u*(vy-8*u)
+   if(u<0||y+pos.y<.14||u>1.18+.36*sin(i))continue
+   let dx=sin(a)*v+sin(f.dir)*u*6,dz=cos(a)*v-cos(f.dir)*u*6
+   dummy.position.set(dx*u,y,dz*u);dummy.lookAt(dx*(u+.04),y+.04*(vy-16*u),dz*(u+.04))
+   dummy.scale.set(.051,.051,.23+v*.025);dummy.updateMatrix();f.sparks.setMatrixAt(count++,dummy.matrix)
+  }
+  f.sparks.count=count;f.sparks.instanceMatrix.needsUpdate=true
+ }
+}
+// Local collision cuts are independent of the tornado's whole-building damage.
+const wallHits=new Map(),splinters=[]
+function hitKey(o){return o.tile.key+'/'+o.id}
+function burst(x,y,z,angle,force,glass=false){
+ for(let i=0;i<20&&splinters.length<100;i++){
+  let a=angle+(rand()-.5)*3.9,v=(2+rand()*6)*clamp(force/22,.6,1.8)
+  let m=box(scene,glass&&i%3===0?0x9ec8cf:i%2?0xa57549:0x69422d,x,y+rand()*.63,z,.06+rand()*.38,.026+rand()*.05,.055+rand()*.06)
+  splinters.push({m,vx:sin(a)*v,vz:-cos(a)*v,vy:1+rand()*5,spin:rand()*19,t:0})
+ }
+}
+function stepChips(dt){
+ for(let j=splinters.length-1;j>=0;j--){
+  let f=splinters[j],m=f.m
+  f.t+=dt;f.vy-=18*dt
+  m.position.x+=dt*f.vx;m.position.z+=dt*f.vz;m.position.y+=dt*f.vy
+  m.rotation.x+=dt*f.spin;m.rotation.z+=dt*9
+  if(m.position.y<.14){m.position.y=.14;f.vy*=-.32;f.vx*=.59;f.vz*=.59;f.spin*=.3}
+  if(f.t>1.3)m.scale.multiplyScalar(Math.exp(-dt*11))
+  if(f.t>1.75){scene.remove(m);m.material.dispose();splinters.splice(j,1)}
+ }
+}
+// Subtract a bite from a solid box, retaining the six possible surrounding slabs.
+function carveBox(b,cut){
+ let lo=b.min.clone().max(cut.min),hi=b.max.clone().min(cut.max)
+ if(lo.x>=hi.x||lo.y>=hi.y||lo.z>=hi.z)return [b]
+ let result=[],mid=b.clone()
+ for(let axis of ['x','z','y']){
+  if(lo[axis]-mid.min[axis]>.007){let part=mid.clone();part.max[axis]=lo[axis];result.push(part)}
+  if(mid.max[axis]-hi[axis]>.007){let part=mid.clone();part.min[axis]=hi[axis];result.push(part)}
+  mid.min[axis]=lo[axis];mid.max[axis]=hi[axis]
+ }
+ return result
+}
+function clearFacade(o){
+ if(o.facade){o.tile.root.remove(o.facade);o.facade.dispose();o.facade=null}
+}
+function rebuildFacade(o,marks){
+ clearFacade(o)
+ let cuts=[],pieces=[]
+ function slab(color,x,y,z,w,h,d,angle=0){
+  dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(0,angle,0);dummy.updateMatrix()
+  pieces.push([dummy.matrix.clone(),new T.Color(color)])
+ }
+ for(let [x,z,nx,nz,r,h] of marks){
+  let depth=.32+r*.87
+  for(let j=0;j<4;j++){
+   let half=r*(1-.09*j),offset=sin(j*3.7+x+z)*r*.11
+   let c=new T.Vector3(x+nx*(2.5-depth)/2+nz*offset,h*(j+.5)/4,z+nz*(2.5-depth)/2+nx*offset)
+   let size=new T.Vector3(nx?2.5+depth:2*half,h/4+.01,nz?2.5+depth:2*half)
+   cuts.push(new T.Box3().setFromCenterAndSize(c,size))
+  }
+  // Shadowed cavity with broken studs and fragments on the ground.
+  let dir=Math.atan2(nx,nz)
+  slab(0x282625,x-nx*(depth-.036),h*.49,z-nz*(depth-.036),r*1.94,h*.98,.053,dir)
+  for(let i=-2;i<=2;i++){
+   let k=.15+h*(.12+.17*(1+sin(i*13+x)))
+   slab(0x906344,x+(.31*r*i)*nz-nx*.23,.16+k/2,z+(.31*r*i)*nx-nz*.23,.095,k,.132,dir+.32*i)
+  }
+  for(let i=0;i<16;i++){
+   let lateral=sin(i*113+x)*r,out=.2+1.9*Math.abs(cos(i*33+z))
+   slab([0xa07651,0x776659,0xb9ae8e,0x45535a][i%4],x+nx*out+nz*lateral,.18+.12*Math.abs(sin(i)),z+nz*out+nx*lateral,.23+.61*Math.abs(cos(i)),.12,.18,i*17)
+  }
+ }
+ for(let part of o.parts){
+  if(part.mesh.geometry!==boxG)continue
+  let m=part.m,e=m.elements
+  if(Math.abs(e[6])+Math.abs(e[9])>.0001)continue
+  let original=new T.Box3().setFromCenterAndSize(new T.Vector3().setFromMatrixPosition(m),new T.Vector3().setFromMatrixScale(m))
+  let boxes=[original]
+  for(let cut of cuts)boxes=boxes.flatMap(b=>carveBox(b,cut))
+  if(boxes[0]===original)continue
+  place(part,m1.makeScale(0,0,0))
+  let color=new T.Color();part.mesh.getColorAt(part.i,color)
+  for(let b of boxes){
+   b.getCenter(dummy.position);b.getSize(dummy.scale);dummy.rotation.set(0,0,0);dummy.updateMatrix()
+   pieces.push([dummy.matrix.clone(),color])
+  }
+ }
+ let m=o.facade=new T.InstancedMesh(boxG,lit,pieces.length)
+ pieces.forEach(([matrix,col],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,col)})
+ m.receiveShadow=true;o.tile.root.add(m)
+}
+function hitWall(o,contact,force){
+ let {x,z,nx,nz}=contact
+ let key=hitKey(o),marks=wallHits.get(key)||[]
+ let r=clamp(.24+force*.035,.4,1.38*rig.scale.x),h=clamp(.43+force*.051,.82,2.38*rig.scale.x)
+ let same=marks.find(a=>a[2]===nx&&a[3]===nz&&dist(a[0]-x,a[1]-z)<.44)
+ if(same){
+  if(same[4]>=r)return
+  same[4]=r;same[5]=h
+ }else marks.push([x,z,nx,nz,r,h])
+ wallHits.set(key,marks);rebuildFacade(o,marks)
+ burst(x+nx*.36,.8,z+nz*.36,Math.atan2(nx,-nz),force,true)
+}
+// Sweep both oriented footprints to catch glancing and boosted hits.
+function baleContact(o,old,dx,dz,k){
+ let angle=o.baleAngle,rx=cos(yaw),rz=sin(yaw),bx=cos(angle),bz=-sin(angle)
+ let start=0,end=1
+ for(let [x,z] of [[rx,rz],[rz,-rx],[bx,bz],[-bz,bx]]){
+  let reach=k*(1.46*Math.abs(rx*x+rz*z)+3.04*Math.abs(rz*x-rx*z))+
+    o.r*Math.abs(bx*x+bz*z)+o.halfLength*Math.abs(bx*z-bz*x)
+  let d=(o.x-old.x)*x+(o.z-old.z)*z,v=dx*x+dz*z
+  if(Math.abs(v)<1e-7){if(Math.abs(d)>reach)return Infinity;continue}
+  let a=(d-reach)/v,b=(d+reach)/v
+  start=Math.max(start,Math.min(a,b));end=Math.min(end,Math.max(a,b))
+  if(start>end)return Infinity
+ }
+ return start
+}
+const chaff=[],strawMesh=new T.InstancedMesh(boxG,new T.MeshLambertMaterial(),960)
+strawMesh.count=0;strawMesh.visible=false;strawMesh.frustumCulled=false;scene.add(strawMesh)
+const strawColors=[0xfad476,0xffe6a3,0xba7c31,0xcfa450,0x966325].map(c=>new T.Color(c))
+function scatterStraw(x,y,z,heading,force){
+ let n=Math.round(clamp(175+force*3,190,340))
+ if(chaff.length+n>960)chaff.splice(0,chaff.length+n-960)
+ for(let i=0;i<n;i++){
+  let a=heading+(rand()-.5)*5.8,v=(.28+.72*rand())*clamp(7+force*.23,8,19)
+  let thick=i%9===0,sz=thick?.085+rand()*.1:.021+rand()*.035
+  chaff.push({x:x+sin(a)*rand(),y:y+(rand()-.5)*1.48,z:z-cos(a)*rand(),
+   vx:v*sin(a)+sin(heading)*force*.24,vz:-v*cos(a)-cos(heading)*force*.24,
+   vy:2.6+rand()*(7+Math.min(force*.12,5)),spin:rand()*22-11,a,sz,
+   length:.17+rand()*(thick?.72:.48),color:strawColors[i%5],life:1.55+rand()*1.25})
+ }
+ stepStraw(0)
+}
+function stepStraw(dt){
+ if(!chaff.length&&!strawMesh.visible)return
+ let n=0
+ for(let i=chaff.length-1;i>=0;i--){
+  let f=chaff[i];f.life-=dt
+  if(f.life<=0){chaff.splice(i,1);continue}
+  let drag=Math.exp(-dt*(f.sz>.07?.89:1.52))
+  f.vx*=drag;f.vz*=drag;f.vy=f.vy*drag-13*dt
+  f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt
+  let floor=.15+f.sz
+  if(f.y<floor){f.y=floor;f.vy*=-.19;f.vx*=.66;f.vz*=.66}
+  let t=f.life*f.spin
+  dummy.position.set(f.x,f.y,f.z)
+  dummy.rotation.set(t,f.a+t*.64,Math.min(1,(f.y-floor)*2)*sin(t),'YXZ')
+  dummy.scale.set(f.length,f.sz,f.sz*1.35).multiplyScalar(Math.min(1,f.life*2))
+  dummy.updateMatrix();strawMesh.setColorAt(n,f.color);strawMesh.setMatrixAt(n++,dummy.matrix)
+ }
+ strawMesh.count=n;strawMesh.visible=n>0
+ if(n){strawMesh.instanceColor.needsUpdate=true;strawMesh.instanceMatrix.needsUpdate=true}
+}
 function destroy(o,c,land=[]){
+if(o.type==='building'){clearFacade(o);wallHits.delete(hitKey(o))}
 if(o.type==='tree'){
  o.parts=o.parts.filter(part=>{
   if(part.mesh.geometry!==leafG)return true
@@ -1811,26 +2135,77 @@ o.dead=true
 if(c){
 if(!scars.has(o.tile.key))scars.set(o.tile.key,new Map)
 scars.get(o.tile.key).set(o.id,land)}
+if(o.type==='bale'&&(c?.impact||!c)){
+ place(o.parts[0],m1.makeScale(0,0,0))
+ if(c)scatterStraw(o.x,o.r,o.z,c.heading,c.momentum)
+ return
+}
+if(o.type==='pole')return breakPole(o,c,land)
+if(o.type==='tree'&&c?.impact){
+ o.treeAngle=c.heading-pi/2
+ land[0]=[o.x+3*sin(c.heading),o.z-3*cos(c.heading)]
+ let trunk=o.parts.find(part=>part.mesh.geometry===twigG)
+ let h=new T.Vector3().setFromMatrixScale(trunk.m).y/.43
+ burst(o.x,.52,o.z,c.heading,c.momentum)
+ flight.push({o,parts:o.parts,land,index:0,age:0,topple:true,h,angle:0,
+  omega:clamp((c.momentum+6)*1.12/h,2.6,9),pos:new T.Vector3(land[0][0],0,land[0][1])})
+ return
+}
 let all=o.type==='tree'||o.type==='auto',scatter=all?[o.parts]:o.parts.map(part=>[part])
 for(let parts of scatter){
 if(o.type==="building"&&parts[0]===o.parts[0])continue
 let start=new T.Vector3().setFromMatrixPosition(parts[0].m)
 if(o.type==='tree')start.y=3
-let mass=all?.8:o.type==="building"?.42:.62,angle=c?bearing(o,c)+.97+rand()*.65:0,v=c?mass*(c.peak*.16+rand()*12):0
+let mass=all?.8:o.type==='silo'?(parts[0].mesh.geometry===binRoof?.42:.58):o.type==="building"?.42:.62,angle=c?bearing(o,c)+.97+rand()*.65:0,v=c?mass*(c.peak*.16+rand()*12):0
 let f={o,parts,land,index:scatter.indexOf(parts),start,pos:start.clone(),vx:sin(angle)*v,vz:-cos(angle)*v,vy:v*(.66+rand()*.6),spin:rand()*4+2,age:0}
-if(c&&flight.length<460)flight.push(f);else settle(f)}
+if(c?.impact){
+ let dir=c.heading+(rand()-.5)*1.55
+ let kick=Math.min(20,c.peak*.115)*(.52+rand()*.45)
+ f.vx=sin(dir)*kick;f.vz=-cos(dir)*kick;f.vy=2+rand()*4
+ f.spin=rand()*3+1
+}
+if(c&&(flight.length<460||c.impact))flight.push(f);else settle(f)}
 }
 function settle(f){
 let {o,parts,land,index}=f
 if(!land[index])land[index]=[f.pos.x,f.pos.z]
 let [x,z]=land[index]
-if(o.type==='tree')return fallenTree(o,parts,x,z)
+if(o.type==='tree'){
+ if(Math.abs(near(o,{x,z})-3)<.00001)o.treeAngle=Math.atan2(x-o.x,o.z-z)-pi/2
+ return fallenTree(o,parts,x,z)
+}
+if(o.type==='bale'){
+ place(parts[0],m1.makeScale(0,0,0))
+ if(near(p,f.pos)<180)scatterStraw(x,Math.max(1,f.pos.y),z,Math.atan2(f.vx,-f.vz),dist(f.vx,f.vz))
+ return
+}
+if(o.type==='fence'){
+ let a=3.23*o.id+index*2.47
+ dummy.position.set(x+sin(a),.2,z+cos(a))
+ dummy.scale.set(.145,.14,index===0?1.56:4.7)
+ dummy.rotation.set(.035,a,.12);dummy.updateMatrix();place(parts[0],dummy.matrix);return
+}
 if(o.type==='auto'){
 let a=o.id*7.26
 m1.makeTranslation(x,1.28,z).multiply(m2.makeRotationY(a)).multiply(m2.makeRotationZ(pi)).multiply(m2.makeTranslation(-f.start.x,-f.start.y,-f.start.z))
 for(let part of parts)place(part,m3.multiplyMatrices(m1,part.m))
 }else for(let part of parts){
 let a=(part.i+o.id)*3.73
+if(o.type==='silo'){
+ let geo=part.mesh.geometry
+ let resting=near({x,z},o)<6
+ if(resting){x+=8*sin(a);z+=8*cos(a)}
+ dummy.scale.setFromMatrixScale(part.m)
+ if(geo===binWall){
+  dummy.position.set(x,.36,z);dummy.rotation.set(pi/2+.11*sin(a),a,.08,'YXZ')
+ }else if(geo===binRoof){
+  dummy.position.set(x,.67,z);dummy.rotation.set(.16,a,.06,'YXZ')
+ }else{
+  dummy.position.set(x,.23,z);dummy.rotation.set(geo===binRing?0:pi/2,a,0,'YXZ')
+  dummy.scale.y=Math.min(4,dummy.scale.y)
+ }
+ dummy.updateMatrix();place(part,dummy.matrix);continue
+}
 if(o.type==='building'){
  let extent=new T.Vector3().setFromMatrixScale(part.m)
  let span=Math.max(extent.x,extent.y,extent.z)
@@ -1876,20 +2251,101 @@ function trackGround(){
 }
 let damageTick=0
 function destruction(dt){
+stepChips(dt);stepStraw(dt)
 damageTick-=dt
 if(damageTick<=0){
 damageTick=.12;trackGround()
 for(let c of cells)if(c.ground)for(let tile of tiles.values()){
 if(near(tile,c)>540+c.base*4)continue
-for(let o of tile.objects)if(!o.dead&&gust(c,near(o,c))>o.strength)destroy(o,c)}}
+for(let o of tile.objects)if(!o.dead&&gust(c,o.type==='fence'?dist(o.x-c.x,Math.max(0,Math.abs(o.z+4-c.z)-4)):near(o,c))>o.strength)destroy(o,c)}}
 for(let j=flight.length-1;j>=0;j--){
 let f=flight[j],v=f.pos
 if(f.o.tile!==tiles.get(f.o.tile.key)){f.land[f.index]=[v.x,v.z];flight.splice(j,1);continue}
+if(f.topple){
+ // The impact supplies angular momentum, then gravity accelerates the broken trunk.
+ f.omega+=dt*14.7*sin(f.angle)/f.h
+ f.angle+=dt*f.omega
+ if(f.angle>=pi/2-.052){
+  settle(f);flight.splice(j,1)
+  burst(f.pos.x,.15,f.pos.z,f.o.treeAngle+pi/2,10)
+  continue
+ }
+ let axis=new T.Vector3(-sin(f.o.treeAngle),0,cos(f.o.treeAngle))
+ m1.makeTranslation(f.o.x,.38*sin(f.angle),f.o.z).multiply(m2.makeRotationAxis(axis,f.angle)).multiply(m2.makeTranslation(-f.o.x,0,-f.o.z))
+ for(let part of f.parts)place(part,m3.multiplyMatrices(m1,part.m))
+ continue
+}
 f.age+=dt;f.vy-=dt*16;v.x+=dt*f.vx;v.z+=dt*f.vz;v.y+=dt*f.vy
-if(v.y<.35){settle(f);flight.splice(j,1);continue}
+if(f.o.type==='bale'&&(v.y<f.o.r&&f.vy<0||Math.abs(v.y-rig.position.y-1.3)<2.6&&near(v,rig.position)<3.2*rig.scale.x)||v.y<.35){settle(f);flight.splice(j,1);continue}
 m1.makeTranslation(v.x,v.y,v.z).multiply(m2.makeRotationX(f.spin*f.age)).multiply(m2.makeRotationZ(f.age*2)).multiply(m2.makeTranslation(-f.start.x,-f.start.y,-f.start.z))
 for(let part of f.parts)place(part,m3.multiplyMatrices(m1,part.m))}}
 let air=0,launch=new T.Vector3,grace=0
+// Sweep the truck's rounded footprint along its travel axis. Long fence rails
+// and rectangular walls use their actual extents instead of a point at the post.
+const impactLimits={fence:2,bale:0,tree:9,pole:10,auto:12,silo:25,tower:31}
+function truckImpact(old){
+ const dx=p.x-old.x,dz=p.z-old.z,travel=dist(dx,dz)
+ if(travel<.00001)return
+ let k=rig.scale.x,fx=sin(yaw),fz=-cos(yaw),radius=1.36*k
+ let hits=[]
+ for(let tile of tiles.values()){
+  if(near(tile,p)>310)continue
+  for(let o of tile.objects){
+   if(o.dead||near(o,p)>22)continue
+   if(o.type==='bale'){
+    let fraction=baleContact(o,old,dx,dz,k)
+    if(fraction!==Infinity)hits.push({o,closest:fraction*travel})
+    continue
+   }
+   let fence=o.type==='fence',building=o.type==='building',auto=o.type==='auto'
+   let w=fence?.1:building?(o.shop?10:7):auto?1.06:0
+   let d=fence?4:building?(o.shop?7:5.5):auto?2.45:0
+   let reach=radius+(w?0:o.r),z=o.z+(fence?4:0)
+   let closest=Infinity,contact
+   for(let j=-1;j<=1;j++){
+    let x0=old.x+j*1.52*k*fx-o.x,z0=old.z+j*1.52*k*fz-z
+    let x1=x0+dx,z1=z0+dz
+    let before=dist(Math.max(0,Math.abs(x0)-w),Math.max(0,Math.abs(z0)-d))
+    let after=dist(Math.max(0,Math.abs(x1)-w),Math.max(0,Math.abs(z1)-d))
+    if(after<reach&&after<before-.00001&&before-reach<closest){
+     closest=before-reach
+     if(building){
+      let t=clamp(closest/(before-after),0,1),x=x0+t*dx,y=z0+t*dz
+      let side=Math.abs(x)-w>Math.abs(y)-d
+      contact={x:o.x+clamp(x,-w,w),z:o.z+clamp(y,-d,d),nx:side?Math.sign(x):0,nz:side?0:Math.sign(y)}
+     }
+    }
+   }
+   if(closest<Infinity)hits.push({o,closest,contact})
+  }
+ }
+ hits.sort((a,b)=>a.closest-b.closest)
+ let momentum=Math.abs(speed)*(truck?1.42:1)
+ for(let {o,contact} of hits){
+  if(contact){
+   let force=momentum*Math.abs(dx*contact.nx+dz*contact.nz)/travel
+   if(force>6){
+    hitWall(o,contact,force)
+    health-=Math.min(32,force*.65)*(armor?.5:1)*(truck?.5:1)
+    tell('Wall impact  /  Truck damaged')
+   }
+   p.copy(old);speed*=-.15;break
+  }
+  let soft=o.type==='bale'||o.type==='fence'
+  let structure=['tower','silo'].includes(o.type)
+  let threshold=impactLimits[o.type]??12
+  if(momentum>=threshold){
+   let heading=Math.atan2(dx,-dz)
+   destroy(o,{impact:true,heading,momentum,peak:Math.min(190,72+momentum*2)})
+   health-=Math.min(32,Math.abs(speed)*(soft?.045:structure?.79:.41))*(armor?.5:1)*(truck?.5:1)
+   speed*=soft?(truck?.96:.88):structure?-.09:truck?.63:.35
+   if(structure){p.copy(old);tell('Structural impact  /  Truck damaged');break}
+  }else if(!soft||momentum<2){
+   if(momentum>5)health-=momentum*.29*(armor?.5:1)*(truck?.5:1)
+   p.copy(old);speed*=-.18;break
+  }else{speed*=.87;p.copy(old);break}
+ }
+}
 function physics(dt,old){
 let tr=rig.position,[local,g]=strongest(p),[cell,force]=strongest(tr)
 distance=near(p,focus)
@@ -1907,7 +2363,8 @@ if(tr.y<=0){tr.y=air=0;grace=3;body.rotation.set(0,0,0);health-=(armor?10:24)*(t
 let a=bearing(tr,cell)+.76,f=dt*(force-(truck?85:50))*(truck?.16:.29)
 tr.x+=f*sin(a);tr.z-=f*cos(a)}
 if(!car&&g>42){let a=bearing(p,local)+.63,f=dt*(g-42)*.26;p.x+=sin(a)*f;p.z-=cos(a)*f}
-if(!flying&&(!air||!car))for(let tile of tiles.values()){
+if(car&&!flying&&!air)truckImpact(old)
+if(!car)for(let tile of tiles.values()){
 if(near(tile,p)>310)continue
 for(let o of tile.objects)if(o.r&&!o.dead&&near(o,p)<o.r+(car?1.45*rig.scale.x:.35)&&near(o,p)<near(o,old)){p.copy(old);speed*=-.23;break}}
 if(!car&&p.distanceTo(tr)<1.9*rig.scale.x&&p.distanceTo(tr)<old.distanceTo(tr))p.copy(old)
@@ -1993,8 +2450,12 @@ $('shortcuts').innerHTML=[
  ['Radar & tracking',[['Weather map','Tab'],['Pan or zoom map','Drag / scroll'],['Reflectivity or velocity','1 / 2'],['Lock or unlock cell','Click on map'],['Look at tracked cell','Hold C'],['Advance 3 hours','T']]],
  ['Menus & settings',[['Controls','H'],['Field research','J'],['Garage','G'],['Rotate garage preview','Drag'],['Toggle sound','V']]]
 ].map(([title,rows])=>'<section><h3>'+title+'</h3>'+rows.map(([label,key])=>'<div>'+label+'<k>'+key+'</k></div>').join('')+'</section>').join('')
+const sampleTypes=[['Drone samples',75],['Truck samples',150],['On-foot samples',250]]
+let sampleCounts=[0,0,0],scanMode=-1
 function shop(){
-const activities=[['Air samples',samples,150],['Probe hits',hits,350],['Intercepts',intercepts,600]]
+const previous=samples-sampleCounts.reduce((sum,n)=>sum+n,0)
+const activities=[...sampleTypes.map(([name,rate],i)=>[name,sampleCounts[i],rate]),
+ ...(previous>0?[['Earlier samples',previous,150]]:[]),['Probe hits',hits,350],['Intercepts',intercepts,600]]
 const money=n=>'$'+n.toLocaleString('en-US')
 const earned=activities.reduce((sum,[,count,rate])=>sum+count*rate,0)
 $('results').innerHTML=[['BALANCE',money(cash)],['LIFETIME EARNINGS',money(earned)],['PEAK WIND',best?windKmh(best)+' km/h':'—']].map(([label,value])=>'<div><small>'+label+'</small><strong>'+value+'</strong></div>').join('')
@@ -2256,63 +2717,194 @@ line(w-85-length*sc,h-100,w-85,h-100,'white',2);text(length+' m',w-85-length*sc/
 $('readout').textContent=scan?'ANALYZING  '+Math.round(scan*50)+'%':keys.KeyM&&distance>350?'MOVE WITHIN 350 M':keys.KeyM&&cool?'SENSOR RESET  '+Math.ceil(cool)+' s':alertTime>0?$('notice').textContent:hold?'INTERCEPT '+Math.floor(hold*100/3)+'%':'LIVE  /  '+Math.round(Math.abs(flying?flightSpeed:speed)*3.6)+' km/h  ·  '+windKmh(wind)+' km/h WIND'}
 // The driver's camera and instruments share the truck's suspension and roll.
 let cockpit=false
-const cab=group(body),rim=group(cab,-.46,1.715,-1.084),wipers=[]
-const trim=0x202932,plastic=0x10191e
-box(cab,trim,0,1.51,-1.46,2.4,.28,.59)
-box(cab,plastic,0,1.657,-1.46,2.38,.05,.6)
-box(cab,trim,0,1.49,-1.16,2.34,.24,.08)
-box(cab,plastic,0,2.59,-1.55,2.38,.12,.23)
-box(cab,trim,0,2.64,-.42,2.49,.12,2.67)
-box(cab,trim,0,1.455,-.52,2.38,.08,1.45)
+const cab=group(body),rim=group(cab,-.46,1.657,-1.084),wipers=[]
+const trim=0x303940,plastic=0x101419
+const cockpitLeather=(()=>{
+ let cv=document.createElement('canvas');cv.width=cv.height=256
+ let ctx=cv.getContext('2d'),im=ctx.createImageData(256,256)
+ for(let i=0;i<im.data.length;i+=4){
+  let b=rand()*255
+  im.data.set([b,b,b,255],i)
+ }
+ ctx.putImageData(im,0,0)
+ let map=new T.CanvasTexture(cv);map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(3,3)
+ return new T.MeshStandardMaterial({color:0x30343a,bumpMap:map,bumpScale:.0012,roughness:.72})
+})()
+const satin=new T.MeshStandardMaterial({color:0x929da2,metalness:.28,roughness:.34})
+function dashPart(parent,finish,x,y,z,w,h,d,r=.02){
+ r=Math.min(w*.47,h*.47,r)
+ let a=w/2,b=h/2,path=new T.Shape()
+ path.moveTo(-a+r,-b);path.lineTo(a-r,-b);path.quadraticCurveTo(a,-b,a,-b+r)
+ path.lineTo(a,b-r);path.quadraticCurveTo(a,b,a-r,b);path.lineTo(-a+r,b)
+ path.quadraticCurveTo(-a,b,-a,b-r);path.lineTo(-a,-b+r);path.quadraticCurveTo(-a,-b,-a+r,-b)
+ let edge=Math.min(.008,d*.22,r*.32)
+ let geo=new T.ExtrudeGeometry(path,{depth:d,bevelSegments:3,bevelThickness:edge,bevelSize:edge,curveSegments:6})
+ geo.translate(0,0,-d/2)
+ let m=new T.Mesh(geo,finish.isMaterial?finish:new T.MeshStandardMaterial({color:finish,roughness:.57}))
+ m.position.set(x,y,z);parent.add(m);return m
+}
+function dashScreen(parent,x,y,z,w,h,width,height){
+ let cv=document.createElement('canvas');cv.width=width;cv.height=height
+ let map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ let face=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map}))
+ face.position.set(x,y,z);parent.add(face)
+ return {g:cv.getContext('2d'),map}
+}
+function bezel(parent,x,y,z,r,thick,finish){
+ let m=new T.Mesh(new T.TorusGeometry(r,thick,12,72),finish)
+ m.position.set(x,y,z);parent.add(m);return m
+}
+// Padded fascia, wraparound door caps and recessed defroster slots.
+dashPart(cab,cockpitLeather,0,1.46,-1.48,2.38,.394,.47,.086)
+dashPart(cab,plastic,0,1.4,-1.247,2.31,.398,.12,.08)
+dashPart(cab,satin,0,1.534,-1.221,2.28,.018,.091)
+dashPart(cab,cockpitLeather,0,1.45,-1.207,2.27,.125,.11)
+dashPart(cab,trim,0,2.63,-.48,2.39,.109,2.41)
+dashPart(cab,cockpitLeather,0,2.548,-1.52,2.34,.101,.207,.04)
 for(let s of [-1,1]){
-box(cab,trim,s*1.107,2.055,-1.58,.116,1.13,.16,-.19)
-box(cab,trim,s*1.10,1.49,-.46,.14,.29,2.26)
-box(cab,plastic,s*1.10,1.95,.36,.15,1.03,.22)
-box(cab,trim,s*.48,1.61,.39,.69,.79,.24)
-box(cab,plastic,s*.48,2,.39,.44,.28,.23)
-let arm=group(cab,s*.52-.31,1.66,-1.72);wipers.push(arm)
-box(arm,plastic,.264,0,0,.54,.014,.014)
-box(arm,plastic,.548,.008,0,.55,.027,.02)}
-box(cab,plastic,.04,2.465,-1.45,.045,.2,.04)
-box(cab,plastic,.04,2.39,-1.45,.405,.13,.06)
-box(cab,0x637b85,.04,2.39,-1.414,.368,.096,.018)
-rim.rotation.x=-.3
+ let pillar=dashPart(cab,0x44484a,s*1.118,2.055,-1.58,.121,1.18,.155,.05);pillar.rotation.x=-.19
+ dashPart(cab,plastic,s*1.057,2.055,-1.6,.024,1.17,.08).rotation.x=-.19
+ dashPart(cab,cockpitLeather,s*1.107,1.48,-.46,.159,.35,2.26,.06)
+ dashPart(cab,satin,s*1.025,1.566,-.46,.012,.018,2.12)
+ dashPart(cab,plastic,s*1.1,1.95,.36,.15,1.03,.22)
+ dashPart(cab,cockpitLeather,s*.48,1.61,.39,.69,.79,.24,.1)
+ dashPart(cab,cockpitLeather,s*.48,2,.39,.44,.28,.23,.068)
+ for(let j=0;j<4;j++)box(cab,plastic,s*.49,1.666,-1.57+j*.019,.49,.004,.009)
+ let arm=group(cab,s*.52-.31,1.66,-1.72);wipers.push(arm)
+ box(arm,plastic,.264,0,0,.54,.014,.014)
+ box(arm,plastic,.548,.008,0,.55,.027,.02)
+}
+function vent(x,y,z,w){
+ dashPart(cab,satin,x,y,z,w,.135,.04)
+ dashPart(cab,plastic,x,y,z+.023,w-.011,.123,.02)
+ for(let j=-3;j<=3;j++)dashPart(cab,0x394147,x,y+j*.014,z+.036,w-.034,.006,.014)
+ dashPart(cab,satin,x,y,z+.049,.032,.011,.017)
+}
+vent(-.914,1.577,-1.103,.204);vent(.541,1.577,-1.103,.296)
+// Driver binnacle with a matte hood and machined gauge surrounds.
+const binnacle=group(cab,-.46,1.68,-1.311)
+binnacle.scale.x=.89;binnacle.rotation.x=-.23
+dashPart(binnacle,cockpitLeather,0,0,-.013,.598,.246,.199,.103)
+dashPart(binnacle,satin,0,0,.089,.549,.212,.013,.087)
+dashPart(binnacle,plastic,0,0,.101,.537,.204,.014,.084)
+const gauges=dashScreen(binnacle,0,0,.118,.417,.143,1000,344)
+for(let x of [-.132,.132])bezel(binnacle,x,0,.119,.072,.003,satin)
+rim.rotation.x=-.26
 let spokes=group(rim)
-spokes.add(new T.Mesh(new T.TorusGeometry(.205,.021,8,36),new T.MeshLambertMaterial({color:plastic})))
-for(let a of [0,pi,-pi/2]){
-let arm=group(spokes);arm.rotation.z=a
-box(arm,trim,.114,0,0,.16,.048,.026)
-box(arm,0x6a7276,.145,0,.016,.035,.04,.008)}
-box(spokes,plastic,0,0,0,.162,.126,.08)
-for(let k=-1;k<=1;k++)box(spokes,yellow,k*.017,0,.044,.009,.038,.006,0,0,-.34)
-let lcd=document.createElement('canvas');lcd.width=640;lcd.height=220
-let panel=lcd.getContext('2d'),texture=new T.CanvasTexture(lcd)
-texture.colorSpace=T.SRGBColorSpace
-box(cab,plastic,.115,1.721,-1.198,.56,.214,.067)
-let monitor=new T.Mesh(new T.PlaneGeometry(.526,.181),new T.MeshBasicMaterial({map:texture}))
-monitor.position.set(.115,1.721,-1.161);cab.add(monitor)
-for(let i=0;i<8;i++)box(cab,plastic,.605,1.59-i*.016,-1.155,.296,.009,.013)
+bezel(spokes,0,0,0,.204,.023,cockpitLeather)
+bezel(spokes,0,0,.017,.19,.0022,satin)
+for(let s of [-1,1]){
+ let pod=group(spokes,s*.134,-.01,0);pod.rotation.z=s*.105
+ dashPart(pod,satin,0,0,0,.139,.058,.022)
+ dashPart(pod,plastic,0,.003,.012,.13,.051,.022)
+ for(let j=-1;j<2;j++)dashPart(pod,0x394049,s*.025+j*.019,.004,.025,.014,.026,.008,.003)
+}
+dashPart(spokes,satin,0,-.126,0,.063,.151,.02)
+dashPart(spokes,plastic,0,-.122,.016,.045,.128,.018)
+dashPart(spokes,cockpitLeather,0,-.013,.022,.193,.137,.063,.052)
+dashPart(spokes,plastic,0,-.004,.058,.072,.036,.004)
+for(let k=-1;k<=1;k++)dashPart(spokes,satin,k*.014,-.004,.063,.007,.023,.003).rotation.z=-.34
+// Angled weather console with physical knobs.
+const consolePod=group(cab,.101,1.672,-1.183)
+consolePod.rotation.set(-.19,-.25,0,'YXZ')
+dashPart(consolePod,cockpitLeather,0,0,-.033,.538,.414,.134,.045)
+dashPart(consolePod,satin,0,.036,.041,.506,.29,.018)
+dashPart(consolePod,plastic,0,.036,.055,.491,.281,.018)
+const weatherDisplay=dashScreen(consolePod,0,.036,.074,.466,.249,840,450)
+for(let s of [-1,1]){
+ tube(consolePod,metal,s*.197,-.143,.067,.038,.036,.038,pi/2).geometry=radialG
+ tube(consolePod,plastic,s*.197,-.143,.089,.032,.018,.032,pi/2).geometry=radialG
+ glow(box(consolePod,white,s*.197,-.124,.1,.004,.012,.004),0xafd9e4)
+}
+for(let j=-2;j<=2;j++){
+ dashPart(consolePod,plastic,j*.058,-.143,.057,.05,.041,.024,.007)
+ glow(box(consolePod,white,j*.058,-.142,.072,.018,.003,.002),j===0?0xff653e:0x93afbb)
+}
+// One low-rate rear camera feeds the horizontally mirrored cabin glass.
+const rearView=new T.WebGLRenderTarget(384,108),backLens=new T.PerspectiveCamera(22,384/108,.15,2300)
+let rearTime=-1
+function cabMirror(parent,x,y,z,w,h){
+ dashPart(parent,plastic,x,y,z,w+.023,h+.024,.036,.021)
+ let glass=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:rearView.texture,color:0xbbcfd5}))
+ glass.position.set(x,y,z+.031);parent.add(glass)
+}
+rearView.texture.repeat.x=-1;rearView.texture.offset.x=1
+dashPart(cab,plastic,.05,2.469,-1.444,.043,.15,.035)
+cabMirror(cab,.05,2.394,-1.43,.374,.105)
+// Use the outer sections of the same rear feed for the two door mirrors.
+for(let side of [-1,1]){
+ let geo=new T.PlaneGeometry(.297,.218),uv=geo.attributes.uv
+ for(let i=0;i<uv.count;i++)uv.setX(i,(side<0?.02:.60)+.38*uv.getX(i))
+ let mirror=new T.Mesh(geo,new T.MeshBasicMaterial({map:rearView.texture,color:0xb1c3cf}))
+ mirror.position.set(side*1.39,1.95,-1.235);cab.add(mirror)
+}
+dashPart(cab,plastic,0,1.448,-.72,2.13,.061,.59)
+dashPart(cab,cockpitLeather,0,1.449,-1.046,2.21,.19,.149,.037)
+for(let x of [-.88,.75]){
+ let span=x<0?.42:.72
+ let strip=box(cab,0x829096,x,1.576,-1.084,span,.005,.006)
+ strip.material.emissive.setHex(0x23505b)
+}
+dashPart(cab,plastic,-.46,1.52,-1.062,.279,.177,.23,.076)
+for(let s of [-1,1]){
+ let stalk=group(cab,-.46+s*.186,1.59,-1.146)
+ stalk.rotation.z=s*.24
+ tube(stalk,plastic,0,0,0,.012,.216,.012,0,0,pi/2)
+ tube(stalk,trim,s*.101,0,0,.021,.072,.021,0,0,pi/2)
+}
+function renderRear(){
+ if(!cab.visible||clock-rearTime<.09)return
+ rearTime=clock;backLens.position.set(0,2.13,3.16);body.localToWorld(backLens.position)
+ body.getWorldQuaternion(backLens.quaternion);backLens.rotateY(pi);backLens.rotateX(-.07)
+ rig.visible=false;renderer.shadowMap.autoUpdate=false
+ renderer.setRenderTarget(rearView);renderer.render(scene,backLens)
+ renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=true;rig.visible=true
+}
+function instruments(){
+ let v=Math.round(Math.abs(speed)*3.6),g=gauges.g
+ g.fillStyle='#080e13';g.fillRect(0,0,1000,344)
+ g.textAlign='center'
+ function dial(x,value,max,label){
+  g.save();g.translate(x,172)
+  for(let i=0;i<=40;i++){
+   let a=(.78+1.44*i/40)*pi,b=i%5===0
+   g.strokeStyle=i>34?'#fb743f':b?'#faf8ed':'#7798a2';g.lineWidth=b?5:3
+   g.beginPath();g.moveTo(154*cos(a),154*sin(a));g.lineTo((b?130:143)*cos(a),(b?130:143)*sin(a));g.stroke()
+   if(b){g.font='600 25px Arial';g.fillStyle='#cedfe3';g.fillText(i*max/40,106*cos(a),106*sin(a)+8)}
+  }
+  g.font='bold 20px Arial';g.fillStyle='#96c6cd';g.fillText(label,0,87)
+  g.rotate((.78+1.44*Math.min(value/max,1))*pi)
+  g.fillStyle='#ff6139';g.fillRect(-21,-4,158,8);g.beginPath();g.arc(0,0,15,0,pi*2);g.fill();g.restore()
+ }
+ dial(184,Math.abs(speed)<.2?.8:1.55+Math.abs(speed)*.072+(boosting?1.5:0),8,'RPM × 1000')
+ dial(816,v,240,'km/h')
+ g.fillStyle='#fff7e5';g.font='bold 99px Arial';g.fillText(v,500,174)
+ g.fillStyle='#a1c9d1';g.font='bold 30px Menlo';g.fillText('km/h',500,218)
+ g.fillStyle='#ffb850';g.fillText(anchor?'LOCK':speed<-.1?'R':v?'D':'P',500,83)
+ gauges.map.needsUpdate=true
+ g=weatherDisplay.g;g.fillStyle='#07151e';g.fillRect(0,0,840,450)
+ g.drawImage($('radar'),14,17,416,416)
+ g.textAlign='left';g.font='bold 25px Menlo';g.fillStyle='#80bac2';g.fillText('MESONET   /   C'+focus.id,454,57)
+ for(let [i,label,value] of [[0,'WIND',windKmh(wind)+' km/h'],[1,'PRESSURE',pressure+' hPa'],[2,'CONDITION',Math.ceil(health)+'%']]){
+  g.fillStyle='#85a4ad';g.font='bold 24px Menlo';g.fillText(label,454,111+i*91)
+  g.fillStyle=i===2&&health<30?'#ff5444':'#eaf6f3';g.font='bold 44px Arial';g.fillText(value,454,157+i*91)
+ }
+ g.fillStyle=warned(focus)?'#ff674e':'#ffb938';g.font='bold 29px Arial';g.fillText(warned(focus)?'TORNADO WARNING':focus.stage,454,408)
+ weatherDisplay.map.needsUpdate=true
+}
 let eye=new T.Vector3,tilt=new T.Quaternion
 function driver(turn,dt){
 let inside=cockpit&&car&&!flying
-cab.visible=inside;roof.visible=!inside;document.body.classList.toggle('inside',inside);windows.visible=!inside
+truckHood.scale.z=inside?1.09:1.98;truckHood.position.z=inside?-2.185:-1.74;cab.visible=inside;roof.visible=!inside;document.body.classList.toggle('inside',inside);windows.visible=!inside
 let fov=inside?76:62
 if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
 if(!inside)return
-eye.set(-.46,2.035,-.52);body.localToWorld(eye);cam.position.copy(eye)
+eye.set(-.46,2.035,-.405);body.localToWorld(eye);cam.position.copy(eye)
 body.getWorldQuaternion(tilt)
-cam.rotation.set(-.055+pitch,-delta(view-yaw),0,'YXZ');cam.quaternion.premultiply(tilt)
+cam.rotation.set(-.097+pitch,-delta(view-yaw),0,'YXZ');cam.quaternion.premultiply(tilt)
 spokes.rotation.z+=(-turn*.98-spokes.rotation.z)*Math.min(1,dt*7)
 for(let arm of wipers)arm.rotation.z=.026+smooth(wet*4)*.43*(1-cos(clock*4.6))
-let g=panel
-g.fillStyle='#0a171e';g.fillRect(0,0,640,220)
-g.drawImage($('radar'),4,5,210,210)
-g.fillStyle='#93b8c0';g.font='bold 22px Menlo';g.fillText('km/h    WIND     HULL',240,54)
-g.fillStyle='#f0f3df';g.font='bold 46px Menlo'
-g.fillText(Math.round(Math.abs(speed)*3.6),240,119);g.fillText(windKmh(wind),357,119);g.fillText(Math.ceil(health)+'%',483,119)
-g.fillStyle=warned(focus)?'#ff674e':'#ffb938';g.font='bold 26px Menlo'
-g.fillText('C'+focus.id+' / '+(warned(focus)?'TORNADO WARNING':focus.stage),240,183)
-texture.needsUpdate=true}
+instruments()}
 const bay=$('garage')
 let chosen=0,draft,studio,orbit=.78,grabX=null
 // The showroom owns these buffers and materials. Never edit geometry on the live rigs.
@@ -2360,7 +2952,7 @@ function finishShowroom(room,pickup,scout,previewPaint,previewShell){
  for(let model of [pickup,scout]){
   let small=model===scout
   model.traverse(m=>{
-   if(model===pickup&&m.parent===pickup.getObjectByName("interior"))return
+
    if(!m.isMesh)return
    if(m.geometry===boxG)m.geometry=bevel(m.scale,small?.027:.069)
    if(m.geometry===rockG)m.geometry=ball
@@ -2437,8 +3029,10 @@ function makeStudio(){
  box(mark,j%13===0?0xffbe53:0x677a82,0,.013,4.7,j%13===0?.34:.046,.01,.15)}
  cab.name='interior';windows.name='glass';roof.name='roof'
  const pickup=body.clone(),scout=airframe.clone()
+ const fullHood=pickup.children[body.children.indexOf(truckHood)]
+ fullHood.scale.z=1.98;fullHood.position.z=-1.74
  pickup.rotation.set(0,0,0);pickup.position.set(0,0,0)
- pickup.getObjectByName('interior').visible=false
+ pickup.remove(pickup.getObjectByName('interior'))
  for(let name of ['roof','glass'])pickup.getObjectByName(name).visible=true
  scout.position.set(0,1.9,0);scout.rotation.set(0,0,0);scout.scale.setScalar(2.4)
  room.add(pickup,scout)
@@ -2661,6 +3255,7 @@ function traffic(dt){
   if(Math.abs(dx)>hx+k*(2.9*u+1.43*v)||Math.abs(dz)>hz+k*(2.9*v+1.43*u)||
      Math.abs(dx*fx+dz*fz)>2.9*k+hx*u+hz*v||Math.abs(dz*fx-dx*fz)>1.43*k+hx*v+hz*u)continue
   let impact=dist(speed*fx-sin(a.heading)*a.v,speed*fz+cos(a.heading)*a.v)
+  if(impact>24&&!anchor){a.lift=.01;a.up=Math.min(12,impact*.28);a.vx=fx*speed*.57;a.vz=fz*speed*.57}
   a.hit=true;a.crash=2;a.done=true;a.v=0
   a.reckless=false
   if(!anchor&&!grace&&impact>4){
@@ -2676,6 +3271,7 @@ clock+=dt
 stream()
 weather(dt);let tr=rig.position
 destruction(dt)
+powerGrid(dt)
 let forward=+(keys.KeyW||keys.ArrowUp||0)-(keys.KeyS||keys.ArrowDown||0),turn=+(keys.KeyD||keys.ArrowRight||0)-(keys.KeyA||keys.ArrowLeft||0)
 let old=p.clone()
 let shift=keys.ShiftLeft||keys.ShiftRight
@@ -2711,8 +3307,12 @@ distance=near(p,s)
 peak=Math.round(s.peak);level=s.level
 cool=Math.max(0,cool-dt);lock=Math.max(0,lock-dt)
 if(keys.KeyM&&distance<=350&&!cool&&!(car&&air)){
+let mode=flying?0:car?1:2
+if(mode!==scanMode){scan=0;scanMode=mode}
 scan+=dt
-if(scan>=2){samples++;cash+=150;best=Math.max(best,wind);cool=10;scan=0;tell('+$150  /  '+windKmh(wind)+' km/h  •  '+pressure+' hPa')}
+if(scan>=2){
+ let reward=sampleTypes[mode][1]
+ sampleCounts[mode]++;samples++;cash+=reward;best=Math.max(best,wind);cool=10;scan=0;tell('+$'+reward+'  /  '+windKmh(wind)+' km/h  •  '+pressure+' hPa')}
 }else scan=0
 for(let o of probes.slice()){let hit=cells.find(c=>c.ground&&near(o.position,c)<probeRange(c));if(hit){let peak=Math.round(hit.peak);hits++;cash+=350;releaseProbe(o);tell('+$350  /  Probe hit  •  '+windKmh(peak)+' km/h core');best=Math.max(best,peak)}}
 if(!flying&&anchor&&car&&cells.some(c=>c.ground&&near(tr,c)<interceptRange(c))&&!lock){hold+=dt;if(hold>=3){hold=0;lock=24;cash+=600;intercepts++;tell('+$600  /  EF'+strongest(tr)[0].level+' intercept recorded')}}else hold=0
@@ -2752,7 +3352,9 @@ $('watch').innerHTML=(lockedCellId===null?'':'LOCKED · ')+'CELL '+String(s.id).
 $('ef').innerHTML=s.ground?'<em>◆ EF'+level+'</em>':'<b>◎ WATCH</b>';$('range').textContent=Math.round(distance)+' m'
 $('wind').textContent=windKmh(wind)+' km/h';$('pressure').textContent=pressure+' hPa';$('hp').textContent=Math.ceil(health)+'%'
 $('quickFix').disabled=health>=100||cash<100
-$('bar').style.width=health+'%';$('bar').style.background=health<30?'salmon':'#93c3c4'
+$('bar').style.width=health+'%'
+$('bar').classList.toggle('low',health<30)
+$('bar').classList.toggle('critical',health<20)
 $('turbo').textContent=flying?'ALT '+Math.round(p.y)+' M   /   RIG '+Math.round(near(p,rig.position))+' M    ':car?(boosting?'BOOSTING':charge===0&&(keys.ShiftLeft||keys.ShiftRight)?'DEPLETED':'BOOST')+' '+Math.ceil(charge*100)+'%    /    ':''
 $('turbo').classList.toggle('active',boosting)
 $('gear').textContent=flying?'UAV':car?anchor?'LOCK':speed<-.1?'R':speed>.1?'D':'P':'FOOT'
@@ -2818,16 +3420,16 @@ storageError=failed
 function snapshot(){
 if(!focus||readBlocked)return
 nextSave=performance.now()+5000;lastCash=cash
-let data={kits,truckType:truck,remote:flying?{pos:p.toArray(),heading:droneYaw}:null,roadWater:met.water.value,charge,rechargeDelay,worldSeed,clock,car,anchor,yaw,view,pitch,walk,speed,health,cash,armor,boost,samples,hits,intercepts,best,cool,lock,hold,offset,lampMode,muted,cockpit,product,serial,nextViolentDry,strike,air,grace,
+let data={sampleCounts,kits,truckType:truck,remote:flying?{pos:p.toArray(),heading:droneYaw}:null,roadWater:met.water.value,charge,rechargeDelay,worldSeed,clock,car,anchor,yaw,view,pitch,walk,speed,health,cash,armor,boost,samples,hits,intercepts,best,cool,lock,hold,offset,lampMode,muted,cockpit,product,serial,nextViolentDry,strike,air,grace,
 truck:rig.position.toArray(),foot:foot.toArray(),launch:launch.toArray(),probes:probes.map(o=>o.position.toArray()),target:cells.indexOf(focus),
 cells:cells.map(c=>({state:cellFields.map(k=>c[k]),flow:flowFields.map(k=>c.flow[k].value),track:c.history||[]})),
-trails,damage:Array.from(scars,([key,objects])=>[key,Array.from(objects,([id,land])=>land.length===1&&land[0]?[id,...land[0]]:id)])}
+facades:Array.from(wallHits),trails,damage:Array.from(scars,([key,objects])=>[key,Array.from(objects,([id,land])=>land.length===1&&land[0]?[id,...land[0]]:id)])}
 try{
 let partial=false
 try{localStorage.setItem(saveKey,JSON.stringify(data))}
 catch(err){
 if(err.name!=='QuotaExceededError')throw err
-data.damage=[];data.trails=[];partial=true
+data.damage=[];data.facades=[];data.trails=[];partial=true
 localStorage.setItem(saveKey,JSON.stringify(data))}
 saveMessage(partial?'Progress saved without terrain damage (storage full).':'Autosaved locally · '+new Date().toLocaleTimeString(),partial)
 }catch{saveMessage('Browser storage unavailable. Progress is not being saved.',true)}
@@ -2845,9 +3447,11 @@ data.cells.length!==3||!data.cells[data.target]||!data.cells.every(c=>valid(c.st
 let damage=data.damage.map(([k,ids])=>[k,new Map(ids.map(id=>vector(id)?[id[0],[[id[1],id[2]]]]:[id,[]]))])
 ;({charge=1,rechargeDelay=0,worldSeed,clock,car,anchor,yaw,view,pitch,walk,speed,health,cash,armor,boost,samples,hits,intercepts,best,cool,lock,hold,offset,lampMode,muted,cockpit,serial,nextViolentDry,strike,air,grace}=data)
 if(Number.isFinite(data.roadWater))met.water.value=clamp(data.roadWater,0,1)
+if(Array.isArray(data.sampleCounts)&&data.sampleCounts.length===3&&data.sampleCounts.every(n=>Number.isSafeInteger(n)&&n>=0)&&data.sampleCounts.reduce((a,b)=>a+b,0)<=samples)sampleCounts=data.sampleCounts
 rig.position.fromArray(data.truck);rig.rotation.y=-yaw;foot.fromArray(data.foot);launch.fromArray(data.launch);p=car?rig.position:foot;restoreFleet(data)
 for(let [x,y,z] of data.probes)placeProbe(x,z)
 if(Array.isArray(data.trails))trails=data.trails.filter(a=>Array.isArray(a)&&a.length===4&&a.every(Number.isFinite)&&a[2]>0).slice(-8000)
+for(let [key,marks] of data.facades||[])if(Array.isArray(marks)&&marks.every(v=>Array.isArray(v)&&v.length===6&&v.every(Number.isFinite)))wallHits.set(key,marks)
 for(let [key,objects] of damage)scars.set(key,objects)
 for(let record of data.cells){
 let c=makeCell()
@@ -3015,7 +3619,7 @@ function drawPass(material,target){
 }
 const sight=new T.Vector3(),mirrorUp=new T.Vector3()
 function renderChase(){
-updateScattering()
+updateScattering();renderRear()
 if(!canPost){renderer.render(scene,cam);return}
 renderer.getDrawingBufferSize(screenSize)
 let w=screenSize.x,h=screenSize.y
